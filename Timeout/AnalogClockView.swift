@@ -13,12 +13,16 @@ struct AnalogClockView: View {
     typealias AnalogClockCallback = (Date) -> Void
     
     @Binding var foregroundColor: Color
-    @State private var currentTime: Date = Date.now
+    @State public var delta: TimeInterval = 0
+    @State public var shouldTick: Bool = true
+    @State public var freeze: Double = 0
+    @State public var smooth: Bool = true
+    @State private var currentTime: Date = Date()
     
     var onUpdateTime: AnalogClockCallback? = nil
     
-    let borderWidth: CGFloat = 20
-    private let timer = Timer.publish(every: 1, on: .main, in: .common)
+    let borderWidth: CGFloat = 10
+    private let timer = Timer.publish(every: 1 / 60, on: .main, in: .common)
         .autoconnect()
     
     var body: some View {
@@ -31,11 +35,13 @@ struct AnalogClockView: View {
             
             let center = CGPoint(x: centerX, y: centerY)
             
-            let components = Calendar.current.dateComponents([.hour, .minute, .second], from: currentTime)
+            let calendar = getUTCCalendar()
+            let components = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: currentTime + delta)
             
             let hour = Double(components.hour ?? 0)
             let minute = Double(components.minute ?? 0)
-            let second = Double(components.second ?? 0)
+            let second = Double(components.second ?? 0) +
+                (smooth ? 1e-9 : 0) * Double(components.nanosecond ?? 0)
             
             // Using this circle for creating the border
             Circle()
@@ -118,14 +124,15 @@ struct AnalogClockView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .onReceive(timer) { time in
+            delta -= freeze * (time.timeIntervalSince1970 - currentTime.timeIntervalSince1970)
             currentTime = time
-            onUpdateTime?(time)
+            onUpdateTime?(currentTime + delta)
         }
     }
 }
 
 struct AnalogClockView_Previews: PreviewProvider {
     static var previews: some View {
-        AnalogClockView(foregroundColor: .constant(.red))
+        AnalogClockView(foregroundColor: .constant(.red), freeze: 0, smooth: true)
     }
 }

@@ -7,19 +7,26 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		D9CB0A5129988D9400B7D3F0 /* AnalogClockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CB0A5029988D9400B7D3F0 /* AnalogClockApp.swift */; };
-		D9CB0A5329988D9400B7D3F0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CB0A5229988D9400B7D3F0 /* ContentView.swift */; };
+		48030C2F2ED23C86007A7561 /* DateAlgorithms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */; };
+		48030C312ED25893007A7561 /* DateBabylon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48030C302ED2588A007A7561 /* DateBabylon.swift */; };
+		48C078A72ED343350026D484 /* MainViewHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C078A62ED3432F0026D484 /* MainViewHelpers.swift */; };
+		48E49AE02ECD21EC0055236B /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48E49ADF2ECD21EB0055236B /* MainView.swift */; };
+		D9CB0A5129988D9400B7D3F0 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CB0A5029988D9400B7D3F0 /* Main.swift */; };
 		D9CB0A5529988D9700B7D3F0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D9CB0A5429988D9700B7D3F0 /* Assets.xcassets */; };
 		D9CB0A5929988D9700B7D3F0 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D9CB0A5829988D9700B7D3F0 /* Preview Assets.xcassets */; };
 		D9CB0A6029988DDD00B7D3F0 /* AnalogClockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CB0A5F29988DDD00B7D3F0 /* AnalogClockView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		D9CB0A4D29988D9400B7D3F0 /* AnalogClock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AnalogClock.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		D9CB0A5029988D9400B7D3F0 /* AnalogClockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalogClockApp.swift; sourceTree = "<group>"; };
-		D9CB0A5229988D9400B7D3F0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateAlgorithms.swift; sourceTree = "<group>"; };
+		48030C302ED2588A007A7561 /* DateBabylon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateBabylon.swift; sourceTree = "<group>"; };
+		48030C322ED27FEE007A7561 /* DateBabylon.ts */ = {isa = PBXFileReference; explicitFileType = sourcecode.typescript; path = DateBabylon.ts; sourceTree = "<group>"; };
+		48C078A62ED3432F0026D484 /* MainViewHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewHelpers.swift; sourceTree = "<group>"; };
+		48E49ADF2ECD21EB0055236B /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		D9CB0A4D29988D9400B7D3F0 /* Timeout.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Timeout.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D9CB0A5029988D9400B7D3F0 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
 		D9CB0A5429988D9700B7D3F0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		D9CB0A5629988D9700B7D3F0 /* AnalogClock.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AnalogClock.entitlements; sourceTree = "<group>"; };
+		D9CB0A5629988D9700B7D3F0 /* Timeout.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Timeout.entitlements; sourceTree = "<group>"; };
 		D9CB0A5829988D9700B7D3F0 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		D9CB0A5F29988DDD00B7D3F0 /* AnalogClockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalogClockView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -38,7 +45,7 @@
 		D9CB0A4429988D9400B7D3F0 = {
 			isa = PBXGroup;
 			children = (
-				D9CB0A4F29988D9400B7D3F0 /* AnalogClock */,
+				D9CB0A4F29988D9400B7D3F0 /* Timeout */,
 				D9CB0A4E29988D9400B7D3F0 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,22 +53,26 @@
 		D9CB0A4E29988D9400B7D3F0 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				D9CB0A4D29988D9400B7D3F0 /* AnalogClock.app */,
+				D9CB0A4D29988D9400B7D3F0 /* Timeout.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		D9CB0A4F29988D9400B7D3F0 /* AnalogClock */ = {
+		D9CB0A4F29988D9400B7D3F0 /* Timeout */ = {
 			isa = PBXGroup;
 			children = (
-				D9CB0A5029988D9400B7D3F0 /* AnalogClockApp.swift */,
-				D9CB0A5229988D9400B7D3F0 /* ContentView.swift */,
 				D9CB0A5F29988DDD00B7D3F0 /* AnalogClockView.swift */,
+				48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */,
+				48030C302ED2588A007A7561 /* DateBabylon.swift */,
+				48030C322ED27FEE007A7561 /* DateBabylon.ts */,
+				D9CB0A5029988D9400B7D3F0 /* Main.swift */,
+				48E49ADF2ECD21EB0055236B /* MainView.swift */,
+				48C078A62ED3432F0026D484 /* MainViewHelpers.swift */,
 				D9CB0A5429988D9700B7D3F0 /* Assets.xcassets */,
-				D9CB0A5629988D9700B7D3F0 /* AnalogClock.entitlements */,
+				D9CB0A5629988D9700B7D3F0 /* Timeout.entitlements */,
 				D9CB0A5729988D9700B7D3F0 /* Preview Content */,
 			);
-			path = AnalogClock;
+			path = Timeout;
 			sourceTree = "<group>";
 		};
 		D9CB0A5729988D9700B7D3F0 /* Preview Content */ = {
@@ -75,9 +86,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		D9CB0A4C29988D9400B7D3F0 /* AnalogClock */ = {
+		D9CB0A4C29988D9400B7D3F0 /* Timeout */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = D9CB0A5C29988D9700B7D3F0 /* Build configuration list for PBXNativeTarget "AnalogClock" */;
+			buildConfigurationList = D9CB0A5C29988D9700B7D3F0 /* Build configuration list for PBXNativeTarget "Timeout" */;
 			buildPhases = (
 				D9CB0A4929988D9400B7D3F0 /* Sources */,
 				D9CB0A4A29988D9400B7D3F0 /* Frameworks */,
@@ -87,9 +98,9 @@
 			);
 			dependencies = (
 			);
-			name = AnalogClock;
+			name = Timeout;
 			productName = AnalogClock;
-			productReference = D9CB0A4D29988D9400B7D3F0 /* AnalogClock.app */;
+			productReference = D9CB0A4D29988D9400B7D3F0 /* Timeout.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -104,10 +115,11 @@
 				TargetAttributes = {
 					D9CB0A4C29988D9400B7D3F0 = {
 						CreatedOnToolsVersion = 14.2;
+						LastSwiftMigration = 2600;
 					};
 				};
 			};
-			buildConfigurationList = D9CB0A4829988D9400B7D3F0 /* Build configuration list for PBXProject "AnalogClock" */;
+			buildConfigurationList = D9CB0A4829988D9400B7D3F0 /* Build configuration list for PBXProject "Timeout" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -120,7 +132,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				D9CB0A4C29988D9400B7D3F0 /* AnalogClock */,
+				D9CB0A4C29988D9400B7D3F0 /* Timeout */,
 			);
 		};
 /* End PBXProject section */
@@ -143,8 +155,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				D9CB0A6029988DDD00B7D3F0 /* AnalogClockView.swift in Sources */,
-				D9CB0A5329988D9400B7D3F0 /* ContentView.swift in Sources */,
-				D9CB0A5129988D9400B7D3F0 /* AnalogClockApp.swift in Sources */,
+				48E49AE02ECD21EC0055236B /* MainView.swift in Sources */,
+				48030C312ED25893007A7561 /* DateBabylon.swift in Sources */,
+				48030C2F2ED23C86007A7561 /* DateAlgorithms.swift in Sources */,
+				D9CB0A5129988D9400B7D3F0 /* Main.swift in Sources */,
+				48C078A72ED343350026D484 /* MainViewHelpers.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -265,10 +280,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = AnalogClock/AnalogClock.entitlements;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Timeout/Timeout.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"AnalogClock/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"Timeout/Preview Content\"";
+				DEVELOPMENT_TEAM = SJ87WGCZM7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -281,16 +298,17 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.flawlesscode.AnalogClock;
+				PRODUCT_BUNDLE_IDENTIFIER = com.uint2048.Timeout;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -301,10 +319,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = AnalogClock/AnalogClock.entitlements;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Timeout/Timeout.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"AnalogClock/Preview Content\"";
+				DEVELOPMENT_ASSET_PATHS = "\"Timeout/Preview Content\"";
+				DEVELOPMENT_TEAM = SJ87WGCZM7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -317,12 +337,12 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.flawlesscode.AnalogClock;
+				PRODUCT_BUNDLE_IDENTIFIER = com.uint2048.Timeout;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
@@ -335,7 +355,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		D9CB0A4829988D9400B7D3F0 /* Build configuration list for PBXProject "AnalogClock" */ = {
+		D9CB0A4829988D9400B7D3F0 /* Build configuration list for PBXProject "Timeout" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				D9CB0A5A29988D9700B7D3F0 /* Debug */,
@@ -344,7 +364,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		D9CB0A5C29988D9700B7D3F0 /* Build configuration list for PBXNativeTarget "AnalogClock" */ = {
+		D9CB0A5C29988D9700B7D3F0 /* Build configuration list for PBXNativeTarget "Timeout" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				D9CB0A5D29988D9700B7D3F0 /* Debug */,
