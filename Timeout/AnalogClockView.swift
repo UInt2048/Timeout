@@ -10,23 +10,49 @@ import SwiftUI
 
 struct AnalogClockView: View {
     
-    typealias AnalogClockCallback = (Date) -> Void
+    typealias AnalogClockCallback = (AbsoluteDate) -> Void
     
     @Binding var foregroundColor: Color
-    @State public var delta: TimeInterval = 0
+    @State public var delta: Duration = .zero
     @State public var shouldTick: Bool = true
-    @State public var freeze: Double = 0
+    @State public var rate: Double = 1
     @State public var smooth: Bool = true
-    @State private var currentTime: Date = Date()
+    @State public var componentsSource: ComponentsSource = .earth
     
+    @State private var currentTime: AbsoluteDate = AbsoluteDate()
+    
+    var timer = Timer.publish(every: 1 / 60, on: .main, in: .common).autoconnect()
     var onUpdateTime: AnalogClockCallback? = nil
     
     let borderWidth: CGFloat = 10
-    private let timer = Timer.publish(every: 1 / 60, on: .main, in: .common)
-        .autoconnect()
+    
+    func getComponents(time: AbsoluteDate) -> (hour: Double, minute: Double, second: Double) {
+        let components = Timeout.getComponents(time: time,
+                                               componentsSource: componentsSource)
+        
+        var hour = Double(components.hour ?? 0)
+        var minute = Double(components.minute ?? 0)
+        var second = Double(components.second ?? 0)
+        let nanosecond = Double(components.nanosecond ?? 0)
+        
+        if componentsSource == .mars && hour >= 13 {
+            hour += 1
+        }
+        
+        if smooth {
+            second += 1e-9 * nanosecond
+            minute += (1 / 60) * second
+            hour += (1 / 60) * minute
+        }
+        return (hour, minute, second)
+    }
     
     var body: some View {
         GeometryReader { geometry in
+            let seconds = 60
+            let minutes = 60
+            let hours = componentsSource == .mars ? 13 : 12
+            
             let radius = geometry.size.width / 2
             let innerRadius = radius - borderWidth
             
@@ -35,13 +61,7 @@ struct AnalogClockView: View {
             
             let center = CGPoint(x: centerX, y: centerY)
             
-            let calendar = getUTCCalendar()
-            let components = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: currentTime + delta)
-            
-            let hour = Double(components.hour ?? 0)
-            let minute = Double(components.minute ?? 0)
-            let second = Double(components.second ?? 0) +
-                (smooth ? 1e-9 : 0) * Double(components.nanosecond ?? 0)
+            let (hour, minute, second) = getComponents(time: currentTime + delta)
             
             // Using this circle for creating the border
             Circle()
@@ -52,12 +72,29 @@ struct AnalogClockView: View {
                 .foregroundColor(.white)
                 .padding(borderWidth)
             
+            let minDimension = min(geometry.size.width, geometry.size.height)
+            
             // Creating the ticks
             Path { path in
-                for index in 0..<60 {
-                    let radian = Angle(degrees: Double(index) * 6 - 90).radians
+                for index in 0..<minutes {
+                    let radian = Angle(degrees: Double(index) * (360 / Double(minutes)) - 90).radians
                     
-                    let lineHeight: Double = index % 5 == 0 ? 25 : 10
+                    let lineHeight: Double = minDimension / 25
+                    
+                    let x1 = centerX + innerRadius * cos(radian)
+                    let y1 = centerY + innerRadius * sin(radian)
+                    
+                    let x2 = centerX + (innerRadius - lineHeight) * cos(radian)
+                    let y2 = centerY + (innerRadius - lineHeight) * sin(radian)
+                    
+                    path.move(to: .init(x: x1, y: y1))
+                    path.addLine(to: .init(x: x2, y: y2))
+                }
+                
+                for index in 0..<hours {
+                    let radian = Angle(degrees: Double(index) * (360 / Double(hours)) - 90).radians
+                    
+                    let lineHeight: Double = minDimension / 10
                     
                     let x1 = centerX + innerRadius * cos(radian)
                     let y1 = centerY + innerRadius * sin(radian)
@@ -78,7 +115,7 @@ struct AnalogClockView: View {
                 
                 let height = innerRadius - 20
                 
-                let radian = Angle(degrees: second * 6 - 90).radians
+                let radian = Angle(degrees: second * (360 / Double(seconds)) - 90).radians
                 let x = centerX + height * cos(radian)
                 let y = centerY + height * sin(radian)
                 
@@ -93,7 +130,7 @@ struct AnalogClockView: View {
                 
                 let height = innerRadius * 0.7
                 
-                let radian = Angle(degrees: minute * 6 - 90).radians
+                let radian = Angle(degrees: minute * (360 / Double(minutes)) - 90).radians
                 let x = centerX + height * cos(radian)
                 let y = centerY + height * sin(radian)
                 
@@ -108,7 +145,7 @@ struct AnalogClockView: View {
                 
                 let height = innerRadius * 0.45
                 
-                let radian = Angle(degrees: hour * 30 - 90).radians
+                let radian = Angle(degrees: hour * (360 / Double(hours)) - 90).radians
                 let x = centerX + height * cos(radian)
                 let y = centerY + height * sin(radian)
                 
@@ -124,8 +161,10 @@ struct AnalogClockView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .onReceive(timer) { time in
-            delta -= freeze * (time.timeIntervalSince1970 - currentTime.timeIntervalSince1970)
-            currentTime = time
+            let oldTime = currentTime
+            currentTime = AbsoluteDate()
+            let adjust = subtractDate(currentTime, oldTime) * (1 - rate)
+            delta -= adjust
             onUpdateTime?(currentTime + delta)
         }
     }
@@ -133,6 +172,6 @@ struct AnalogClockView: View {
 
 struct AnalogClockView_Previews: PreviewProvider {
     static var previews: some View {
-        AnalogClockView(foregroundColor: .constant(.red), freeze: 0, smooth: true)
+        AnalogClockView(foregroundColor: .constant(.red), rate: 1)
     }
 }

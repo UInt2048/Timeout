@@ -3,8 +3,7 @@
 //  AnalogClock
 //
 //  Created by Kavinkumar on 12/02/23.
-//  
-    
+//
 
 import SwiftUI
 
@@ -12,7 +11,7 @@ import SwiftUI
 struct Main: App {
     var body: some Scene {
         WindowGroup {
-            MultipleContentView()
+            MainView()
         }
     }
 }

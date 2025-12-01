@@ -1,0 +1,83 @@
+//
+//  DateGregorian.swift
+//  Timeout
+//
+//  Created by Matthew Benedict on 2025/11/29.
+//
+
+import Foundation
+
+// Seconds since March 1, 0 in Gregorian calendar
+let gregorianEraStart: AbsoluteTime = .seconds(-63140342400)
+
+func setGregorianDate(_ year: Int64, _ month: Int64, _ day: Int64, hour: Int64, minute: Int64 = 0, second: Int64 = 0, nanosecond: Int64 = 0) -> AbsoluteDate {
+    precondition(month <= 12)
+    var y = year, m = month - 2
+    if m < 1 {
+        y -= 1
+        m += 12
+    }
+    
+    let result: [Int64] = multiplediv(y, [400, 100, 4, 1])
+    let (group400, group100, group4, group1) = (result[0], result[1], result[2], result[3])
+    
+    let months: [Int64] = [0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31]
+    let monthDays: Int64 = months[0 ..< Int(m)].reduce(0, +)
+    
+    let year: Int64 = group400 * 146097 + group100 * 36524 + group4 * 1461 + group1 * 365
+    let date: Int64 = monthDays + (day - 1)
+    let days: Int64 = Int64(one_day) * (year + date)
+    let time: Int64 = 3600 * hour + 60 * minute + second
+    
+    return AbsoluteDate(secondsSinceReferenceDate: days + time, nanoseconds: nanosecond) + gregorianEraStart
+}
+
+// ICU uses a switchover date of October 15, 1582 so we have to do this ourselves
+// Function taken from https://github.com/sbooth/JulianDayNumber/blob/7e963305ab2100c474cb5f2fe08b8e4a540bfe93/Sources/JulianDayNumber/GregorianCalendar.swift
+func getGregorianDateComponents(date: AbsoluteDate) -> DateComponents {
+    let julian = getJulianDayNumberInterval(date: date)
+    let (day, time) = getIntervalRemainder(interval: julian + .seconds(one_day * 0.5))
+    
+    var JD = Int(day)
+    let recurrenceCycle = (years: 400, days: 146097)
+    
+    // JDN values greater than maxJD cause arithmetic overflow
+    // when computing L
+    let maxJD = .max - 68569
+    var cycles = 0
+
+    // Translate out-of-range JDNs into the valid range using
+    // multiples of the Gregorian calendar's 146097 day recurrence cycle
+    if JD > maxJD || JD < 0 {
+        let qr = JD.quotientAndRemainder(dividingBy: -recurrenceCycle.days)
+        cycles = qr.quotient + 1
+        JD = recurrenceCycle.days + qr.remainder
+    }
+
+//        precondition(JD >= minJD)
+    var L = JD + 68569
+    let N = (4 * L) / 146097
+    L = L - (146097 * N + 3) / 4
+    let I = (4000 * (L + 1)) / 1461001
+    L = L - (1461 * I) / 4 + 31
+    let J = (80 * L) / 2447
+    let D = L - (2447 * J) / 80
+    L = J / 11
+    let M = J + 2 - 12 * L
+    var Y = 100 * (N - 49) + I + L
+
+    if cycles != 0 {
+        Y -= cycles * recurrenceCycle.years
+    }
+    
+    let (seconds, attoseconds) = time.timeComponents
+    let result = multiplediv(seconds, [3600, 60, 1])
+    let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
+    
+    let era = Y >= 1 ? 1 : 0
+    let year = Y >= 1 ? Y : -Y + 1
+
+    return DateComponents(era: era, year: year, month: M, day: D,
+                          hour: hour, minute: minute, second: second, nanosecond: Int(attoseconds / 1_000_000_000),
+                          weekday: getJulianDateComponents(date: date).weekday!)
+}

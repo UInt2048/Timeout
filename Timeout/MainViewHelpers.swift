@@ -7,71 +7,83 @@
 
 import SwiftUI
 
-extension UIColor {
-    convenience init(
-        light lightModeColor: @escaping @autoclosure () -> UIColor,
-        dark darkModeColor: @escaping @autoclosure () -> UIColor
-     ) {
-        self.init { traitCollection in
-            switch traitCollection.userInterfaceStyle {
-            case .light:
-                return lightModeColor()
-            case .dark:
-                return darkModeColor()
-            case .unspecified:
-                fallthrough
-            @unknown default:
-                return lightModeColor()
-            }
-        }
-    }
-}
-
-extension Color {
-    init(
-        light lightModeColor: @escaping @autoclosure () -> Color,
-        dark darkModeColor: @escaping @autoclosure () -> Color
-    ) {
-        self.init(UIColor(
-            light: UIColor(lightModeColor()),
-            dark: UIColor(darkModeColor())
-        ))
-    }
-}
-
-func getThemeColor(hour: Int) -> Color {
-    if hour % 24 < 12 { // AM
+func getThemeColor(hour: Int, useMarsComponents: Bool) -> Color {
+    if hour < (useMarsComponents ? 13 : 12) { // AM
         return .orange
     } else { // PM
         return .blue
     }
 }
 
-func getThemeColor(time: Date, identifier: Calendar.Identifier? = nil) -> Color {
-    let calendar = getUTCCalendar(identifier: identifier)
-    let hour = calendar.component(.hour, from: time)
-    return getThemeColor(hour: hour)
+enum ComponentsSource {
+    case mars
+    case marsSeconds
+    case earth
 }
 
-func getAttributedText(time: Date, identifier: Any? = nil) -> some View {
+func getComponents(time: AbsoluteDate, componentsSource: ComponentsSource, identifier: Any? = nil) -> DateComponents {
+    var components: DateComponents
+    switch componentsSource {
+    case .mars:
+        components = getMarsDateComponents(date: time)
+    case .marsSeconds:
+        components = getMarsSecondsDateComponents(date: time)
+    case .earth:
+        let id = identifier as? Calendar.Identifier
+        if id == .iso8601 {
+            components = getGregorianDateComponents(date: time)
+        } else {
+            let calendar = getUTCCalendar(identifier: id)
+            components = calendar.dateComponents(in: TimeZone.GMT, from: time.closestDate)
+        }
+    }
+    
+    return components
+}
+
+func getThemeColor(time: AbsoluteDate, componentsSource: ComponentsSource) -> Color {
+    return getThemeColor(hour: getComponents(time: time, componentsSource: componentsSource).hour ?? 0,
+                         useMarsComponents: componentsSource == .mars)
+}
+
+func getComponentsSource(identifier: Any? = nil) -> ComponentsSource {
+    switch (identifier as? String) {
+    case "mars":
+        return .mars
+    case "marsseconds":
+        return .marsSeconds
+    default:
+        return .earth
+    }
+}
+
+func usesMarsComponents(identifier: Any? = nil) -> Bool {
+    getComponentsSource(identifier: identifier) == .mars
+}
+
+func getAttributedText(date: AbsoluteDate, identifier: Any? = nil) -> some View {
     var tuple: (String, String, String, String)
     
     if identifier == nil {
-        tuple = getCalendarTuple(
-            time: time, calendar: getUTCCalendar())
+        tuple = getCalendarTuple(date: date, identifier: getUTCCalendar().identifier)
     } else if let identifier = identifier as? Calendar.Identifier {
-        tuple = getCalendarTuple(
-            time: time, calendar: getUTCCalendar(identifier: identifier))
+        tuple = getCalendarTuple(date: date, identifier: identifier)
     } else if let identifier = identifier as? String {
         switch (identifier) {
         case "julian":
-            tuple = getJulianTuple(time: time)
+            tuple = getJulianTuple(date: date)
         case "mayan":
-            tuple = getMayanTuple(time: time)
+            tuple = getMayanTuple(date: date)
         case "babylon":
-            tuple = getBabylonTuple(time: time)
+            tuple = getBabylonTuple(date: date)
         case "sumerian":
-            tuple = getSumerianTuple(time: time)
+            tuple = getSumerianTuple(date: date)
+        case "bahai":
+            tuple = getBahaiTuple(date: date)
+        case "mars":
+            tuple = getMarsTuple(date: date)
+        case "marsseconds":
+            tuple = getMarsSecondsTuple(date: date)
         default:
             // Unimplemented
             abort()
@@ -81,35 +93,56 @@ func getAttributedText(time: Date, identifier: Any? = nil) -> some View {
         abort()
     }
     
-    let (dayOfWeek, date, month, t) = tuple
+    let (weekday, day, month, time) = tuple
     
-    let text = Text(dayOfWeek + "\n")
-        .font(.system(size: 18, weight: .light, design: .serif)) +
-    Text(date)
+    let text = Text(weekday + "\n")
+        .font(.system(size: 16, weight: .light, design: .serif)) +
+    Text(day)
         .font(.title).bold() +
     Text("\n\(month)\n")
-        .font(.system(size: 18, weight: .light, design: .serif)) +
-    Text(t)
-        .font(.system(size: 20)).bold().foregroundColor(getThemeColor(time: time))
+        .font(.system(size: 16, weight: .light, design: .serif)) +
+    Text(roundedTimeFormatter(string: time, digits: 6))
+        .font(.system(size: 18)).bold().foregroundColor(getThemeColor(time: date, componentsSource: getComponentsSource(identifier: identifier)))
     
     return text.multilineTextAlignment(.center)
 }
 
-func getAttributedDay(days: Int, time: TimeInterval,
-                      interval: TimeInterval) -> some View {
-    assert(time >= 0)
-    let hour = Int(time) / 3600
-    let remainder = Int(time) - 3600 * hour
-    let minute = remainder / 60
-    let second = remainder - 60 * minute
+func getAttributedDay(days: Int64, time: Duration,
+                      interval: Duration) -> some View {
+    // Get raw interval
+    let (intervalSeconds, intervalAtto) = interval.timeComponents
+    let intervalNano = intervalAtto / 1_000_000_000
+    let i = format(value: intervalSeconds, digits: 0) + "." + String(format: "%06d", intervalNano / 1000)
+    
+    // Get time
+    let (timeSeconds, _) = time.timeComponents
+    let result = multiplediv(timeSeconds, [3600, 60, 1])
+    let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
     let t = "\(hour) h, \(minute) min, \(second) sec"
     
-    let text = Text("Day \(interval >= 0 ? "after" : "before")\n")
-        .font(.system(size: 18, weight: .light, design: .serif)) +
+    let text = Text("Day \(interval >= .zero ? "after" : "before")\n")
+        .font(.system(size: 16, weight: .light, design: .serif)) +
     Text(format(value: abs(days)))
         .font(.title).bold() +
     Text("\n" + t)
-        .font(.system(size: 18)).bold().foregroundColor(getThemeColor(hour: hour)) +
-    Text("\n" + format(value: interval, digits: 3))
+        .font(.system(size: 16)).bold().foregroundColor(getThemeColor(hour: hour, useMarsComponents: false)) +
+    Text("\n" + i)
     return text.multilineTextAlignment(.center)
+}
+
+func getColor(colorScheme: ColorScheme, light lightColor: Color, dark darkColor: Color) -> Color {
+    switch colorScheme {
+    case .dark:
+        return darkColor
+    case .light:
+        fallthrough
+    default:
+        return lightColor
+    }
+}
+
+func getBeigeColor(colorScheme: ColorScheme) -> Color {
+    getColor(colorScheme: colorScheme,
+             light: Color(.sRGB, red: 237/255, green: 232/255, blue: 208/255, opacity: 1),
+             dark: Color(.sRGB, red: 81/255, green: 72/255, blue: 31/255, opacity: 1))
 }

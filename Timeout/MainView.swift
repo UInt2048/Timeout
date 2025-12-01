@@ -1,95 +1,99 @@
 //
-//  ContentView 2.swift
+//  MainView.swift
 //  AnalogClock
 //
 //  Created by Matthew Benedict on 2025/11/19.
 //
+   
 
-
-//
-//  ContentView.swift
-//  AnalogClock
-//
-//  Created by Kavinkumar on 12/02/23.
-//  
-    
 import SwiftUI
 
-struct MultipleContentView: View {
-    
-    static let beige = UIColor(
-        light: UIColor(red: 237/255, green: 232/255, blue: 208/255, alpha: 1),
-        dark: UIColor(red: 81/255, green: 72/255, blue: 31/255, alpha: 1)
-    )
-    
+struct MainView: View {
+    @Environment(\.colorScheme) var colorScheme
     static let maxClock = 3
-    static let deepViews = [["Menu"],
+    static let deepNames = [["Menu"],
                             ["Now"],
                             ["Boot Time"],
-                            ["Epochs"],
-                            ["Dates", "Dates 2"],
-                            ["Calendars", "Calendars 2", "Ancient Calendars"],
+                            ["Mars"],
+                            ["Dates", "Critical Dates", "Reference Dates"],
+                            ["Calendars", "Julian Calendars", "Ancient Calendars"],
                             ["Timer Test"]]
     static let icons = ["",
-                        "globe.badge.clock",
+                        "clock.badge.questionmark",
                         "macbook.and.iphone",
-                        "calendar.badge.exclamationmark",
-                        "1.calendar",
+                        "globe",
+                        "timer",
                         "calendar",
-                        "timer"]
-    static let colors = [Color(beige),
-                         .red,
-                         .orange,
-                         .yellow,
-                         .green,
-                         .blue,
-                         .purple]
-    static let viewNames = deepViews.reduce([], +)
-    static let maxView = viewNames.count - 1
+                        "hare"]
+
+    static let flatViewNames = deepNames.reduce([], +)
+    static let maxView = flatViewNames.count - 1
     
+    @State private var now = AbsoluteDate()
     @State private var viewNumber = 0
     @State private var viewsLeft = 0
-    @State private var themeColor: [Color] = Array(repeating: .red, count: maxClock + 1)
-    @State private var superCurrentTime: [Date] = Array(repeating: Date(), count: maxClock + 1)
-    @State private var changeRandomColor: Bool = true
     
     // For button pushing view
     @State private var showDetails = false
     @State private var isWaiting = false
     @State private var pass = false
-    @State private var result: TimeInterval = 0
+    @State private var result: Duration = .zero
     
-    func createClock0(index: Int, delta: Double, freeze: Double = 0) -> some View {
-        return AnalogClockView(foregroundColor: $themeColor[index], delta: delta, freeze: freeze) { date in
-            superCurrentTime[index] = date
-            themeColor[index] = getThemeColor(time: date)
-        }
+    private static let fps: Double = 10
+    private static let runLoopTimer = Timer.publish(every: 1 / fps, on: .main, in: .common)
+        .autoconnect()
+    
+    func getColors(colorScheme: ColorScheme) -> [Color] {
+        [getBeigeColor(colorScheme: colorScheme),
+                      .red,
+                      .orange,
+                      .yellow,
+                      .green,
+                      .blue,
+                      .purple]
     }
     
-    func createClock(index: inout Int, delta: Double, freeze: Double = 0,
+    func createClockInternal(index: Int, delta: Duration, date: AbsoluteDate, rate: Double = 1, identifier: Any? = nil) -> some View {
+        let color = Binding<Color>(get: {
+            getThemeColor(time: date + delta,
+                          componentsSource: getComponentsSource(identifier: identifier))
+        }, set: {_ in })
+        
+        return AnalogClockView(foregroundColor: color,
+                               delta: delta,
+                               rate: rate,
+                               componentsSource: getComponentsSource(identifier: identifier),
+                               timer: MainView.runLoopTimer)
+    }
+
+    func createClock(index: inout Int, delta: Duration,
+                     date: AbsoluteDate, rate: Double = 1,
                      identifier: Any? = nil) -> some View {
         let ret = VStack {
             HStack {
                 RoundedRectangle(cornerRadius: 25)
-                    .fill(Color(MultipleContentView.beige))
-                    .overlay(getAttributedText(time: superCurrentTime[index],
+                    .fill(getBeigeColor(colorScheme: colorScheme))
+                    .overlay(getAttributedText(date: date + delta,
                                                identifier: identifier))
-                createClock0(index: index, delta: delta, freeze: freeze)
+                createClockInternal(index: index, delta: delta,
+                                    date: date, rate: rate,
+                                    identifier: identifier)
             }
         }
         index += 1
         return ret
     }
-    
-    func createIntervalClock(index: inout Int, interval: TimeInterval, freeze: Double = 0) -> some View {
+
+    func createIntervalClock(index: inout Int, date: AbsoluteDate, interval: Duration, rate: Double = 1) -> some View {
         let ret = VStack {
             HStack {
-                let (days, time) = getIntervalRemainder(interval: interval)
+                let (days, time): (days: Int64, remainder: Duration) = getIntervalRemainder(interval: interval)
                 RoundedRectangle(cornerRadius: 25)
-                    .fill(Color(MultipleContentView.beige))
+                    .fill(getBeigeColor(colorScheme: colorScheme))
                     .overlay(getAttributedDay(days: days, time: time, interval: interval))
-                let delta = absoluteDelta(time - Date().timeIntervalSince1970)
-                createClock0(index: index, delta: delta, freeze: freeze)
+                let (_, delta) = getIntervalRemainder(interval: time - date.timeIntervalSinceReferenceDate)
+                createClockInternal(index: index, delta: delta,
+                                    date: date, rate: rate)
             }
         }
         index += 1
@@ -98,24 +102,24 @@ struct MultipleContentView: View {
     
     func getViewName(_ index: Int) -> String {
         if index < 0 {
-            return MultipleContentView.viewNames.last!
+            return MainView.flatViewNames.last!
         }
-        if index > MultipleContentView.maxView {
-            return MultipleContentView.viewNames.first!
+        if index > MainView.maxView {
+            return MainView.flatViewNames.first!
         }
-        return MultipleContentView.viewNames[index]
+        return MainView.flatViewNames[index]
     }
     
     func getDeepViewName(_ index: Int) -> String {
-        MultipleContentView.deepViews[index][0]
+        MainView.deepNames[index].first!
     }
     
     func getDeepViewNumber(_ index: Int) -> Int {
-        MultipleContentView.viewNames.firstIndex(of: getDeepViewName(index))!
+        MainView.flatViewNames.firstIndex(of: getDeepViewName(index))!
     }
     
     func getDeepViewCount(_ index: Int) -> Int {
-        MultipleContentView.deepViews[index].count
+        MainView.deepNames[index].count
     }
     
     var body: some View {
@@ -132,7 +136,7 @@ struct MultipleContentView: View {
                             .font(.system(size: 20))
                             .cornerRadius(10)
                     }
-                    Spacer(minLength: 15)
+                    Spacer(minLength: 10)
                     if viewsLeft > 0 {
                         Button(action: {
                             viewNumber += 1
@@ -146,29 +150,28 @@ struct MultipleContentView: View {
                         }
                     }
                 }
-                Text(MultipleContentView.viewNames[viewNumber]).font(.largeTitle)
+                Text(MainView.flatViewNames[viewNumber]).font(.largeTitle)
             } else {
                 Text("\n").font(.title)
                 Text("Timeout").font(.largeTitle)
             }
-            Spacer(minLength: 15)
+            Spacer(minLength: 10)
             
             
             var index = 0
-            let now = Date()
             
             switch (viewNumber) {
             case 0: // Home Page
-                ForEach(MultipleContentView.deepViews.indices[1...],
+                ForEach(MainView.deepNames.indices[1...],
                         id: \.self) { index in
                     Button(action: {
                         viewNumber = getDeepViewNumber(index)
                         viewsLeft = getDeepViewCount(index) - 1
                     }) {
-                        Label(getDeepViewName(index), systemImage: MultipleContentView.icons[index])
+                        Label(getDeepViewName(index), systemImage: MainView.icons[index])
                             .padding()
                             .foregroundColor(Color.black)
-                            .background(MultipleContentView.colors[index])
+                            .background(getColors(colorScheme: colorScheme)[index])
                             .font(.system(size: 20))
                             .cornerRadius(10)
                     }
@@ -176,172 +179,443 @@ struct MultipleContentView: View {
                 Spacer(minLength: 15)
             case 1: // Now
                 // UTC time
-                Text("Current UTC time").font(.system(size: 20))
+                Text("Current UTC time")
                 Text("Time used for other clocks")
-                createClock(index: &index, delta: 0)
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createClock(index: &index, delta: .seconds(0), date: now)
                 
                 // Local time
-                Text("Current local time").font(.system(size: 20))
+                Text("Current local time")
                 Text("Now, adjusted to your time zone")
-                let offset = TimeZone.current.secondsFromGMT(for: now)
-                createClock(index: &index, delta: Double(offset))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                let offset = TimeZone.current.secondsFromGMT(for: now.closestDate)
+                createClock(index: &index, delta: .seconds(offset), date: now)
                 
                 // Overflow
-                Text("2³² seconds earlier").font(.system(size: 20))
+                Text("2³² seconds earlier")
                 Text("Now, if 2038/2106 time bug was today")
-                createClock(index: &index, delta: -4294967296)
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createClock(index: &index, delta: .seconds(-4294967296), date: now)
                 
                 // Underflow
-                Text("2³² seconds later").font(.system(size: 20))
+                Text("2³² seconds later")
                 Text("Reverse of time rollover bug")
-                createClock(index: &index, delta: 4294967296)
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createClock(index: &index, delta: .seconds(4294967296), date: now)
             case 2: // Boot Time
                 // Boot time
-                Text("Boot time").font(.system(size: 20))
+                Text("Boot time")
                 Text("Time of your device's last reboot")
-                createClock(index: &index, delta: bootTimeDelta(reference: now), freeze: 1)
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createClock(index: &index, delta: uptime(reference: now) * -1,
+                            date: now, rate: 0)
                 
                 // System time
-                Text("System time").font(.system(size: 20))
+                Text("System time")
                 Text("Time since last boot excluding device sleep time")
-                createIntervalClock(index: &index, interval: CACurrentMediaTime())
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: Duration(machTicks: mach_absolute_time()))
                 
                 // Continuous time
-                Text("Continuous time").font(.system(size: 20))
+                Text("Continuous time")
                 Text("System clock including device sleep time")
-                createIntervalClock(index: &index, interval: getContinuousTimeInterval(ticks: mach_continuous_time()))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: Duration(machTicks: mach_continuous_time()))
                 
                 // Uptime guess
-                Text("Estimated uptime").font(.system(size: 20))
+                Text("Estimated uptime")
                 Text("Difference between current time and boot time")
-                createIntervalClock(index: &index, interval: -bootTimeDelta(reference: now))
-            case 3: // Epochs
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: uptime(reference: now))
+                
+            case 3: // Mars
+                // TODO: Do we need correction for ΔT?
+                
+                // Clock 1
+                let _ = epochAssert(tuple: ("Sol Solis", "-1", "Airy Mean Time", "23:55:58.001430648"),
+                                    generator: getMarsSecondsTuple(date:),
+                                    absoluteDate: setJulianDate(1873, 10, 17, hour: 12),
+                                    absoluteDate2: setGregorianDate(1873, 12, 29, hour: 12),
+                                    closestDate: setDate(1873, 12, 29, hour: 12)
+                )
+                let _ = epochAssert(tuple: ("Sol Mercurii", "44,795", "Airy Mean Time", "23:58:36.831360000"),
+                                    generator: getMarsSecondsTuple(date:),
+                                    absoluteDate: setJulianDate(1999, 10, 24, hour: 0),
+                                    absoluteDate2: setGregorianDate(2000, 1, 6, hour: 0),
+                                    closestDate: setDate(2000, 1, 6, hour: 0)
+                )
+                let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000000000"),
+                                    generator: getMarsSecondsTuple(date:),
+                                    absoluteDate: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455050016),
+                                    absoluteDate2: setGregorianDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050016),
+                                    closestDate: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050016)
+                )
+                let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000008271"),
+                                    generator: getMarsSecondsTuple(date:),
+                                    absoluteDate: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
+                                    absoluteDate2: setGregorianDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
+                                    closestDate: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515)
+                )
+                
+                // Clock 2
+                let _ = epochAssert(tuple: ("Sol Solis", "-1", "Airy Mean Time", "24:35:26.592733344"),
+                                    generator: getMarsTuple,
+                                    absoluteDate: setJulianDate(1873, 10, 17, hour: 12),
+                                    absoluteDate2: setGregorianDate(1873, 12, 29, hour: 12),
+                                    closestDate: setDate(1873, 12, 29, hour: 12)
+                )
+                let _ = epochAssert(tuple: ("Sol Mercurii", "44,795", "Airy Mean Time", "24:38:09.789096260"),
+                                    generator: getMarsTuple,
+                                    absoluteDate: setJulianDate(1999, 10, 24, hour: 0),
+                                    absoluteDate2: setGregorianDate(2000, 1, 6, hour: 0),
+                                    closestDate: setDate(2000, 1, 6, hour: 0)
+                )
+                let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000000000"),
+                                    generator: getMarsTuple,
+                                    absoluteDate: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455050564),
+                                    absoluteDate2: setGregorianDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050564),
+                                    closestDate: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050564)
+                )
+                let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000007951"),
+                                    generator: getMarsTuple,
+                                    absoluteDate: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
+                                    absoluteDate2: setGregorianDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
+                                    closestDate: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515)
+                )
+                
+                // Mars sol date
+                // A sol is 24 hours, 39 minutes, and 35.24409 seconds
+                // Therefore, this clock proceeds at only 97.32443% speed
+                Text("Mars sol date")
+                Text("Clock speed is 97.32443% so 1 sol = 24 h")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                
+                Text(epochString(date: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455050016),
+                                 generator: getMarsSecondsTuple))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                 
+                createClock(index: &index,
+                            delta: .zero,
+                            date: now,
+                            rate: 1 / solDayRatio,
+                            identifier: "marsseconds")
+                
+                // Mars sol date
+                // The analog clock has 13 hour positions:
+                // 0-12 = hours 0-12, then 1-12 = hours 13-24
+                Text("Mars sol date")
+                Text("1 sol = 24 h, 39 min, and 35.24409 sec")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                
+                Text(epochString(date: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455050564),
+                                 generator: getMarsTuple))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: "mars")
+                
+                // Asserts before increased precision
+                /*
+                let _ = epochAssert(tuple: ("Sol Solis", "-1", "Airy Mean Time", "23:55:51.597835972"),
+                                    generator: getMarsSecondsTuple(date:),
+                                    date: setJulianDate(1873, 10, 17, hour: 12),
+                                    date2: setDate(1873, 12, 29, hour: 12)
+                )
+                let _ = epochAssert(tuple: ("Sol Mercurii", "44,795", "Airy Mean Time", "23:58:36.831359863"),
+                                    generator: getMarsSecondsTuple(date:),
+                                    date: setJulianDate(1999, 10, 24, hour: 0),
+                                    date2: setDate(2000, 1, 6, hour: 0)
+                )
+                let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000008106"),
+                                    generator: getMarsSecondsTuple(date:),
+                                    date: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
+                                    date2: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515)
+                )
+                let _ = epochAssert(tuple: ("Sol Solis", "-1", "Airy Mean Time", "24:35:20.012950017"),
+                                    generator: getMarsTuple(date:),
+                                    date: setJulianDate(1873, 10, 17, hour: 12),
+                                    date2: setDate(1873, 12, 29, hour: 12)
+                )
+                let _ = epochAssert(tuple: ("Sol Mercurii", "44,795", "Airy Mean Time", "24:38:09.788950366"),
+                                    generator: getMarsTuple(date:),
+                                    date: setJulianDate(1999, 10, 24, hour: 0),
+                                    date2: setDate(2000, 1, 6, hour: 0)
+                )
+                let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000008940"),
+                                    generator: getMarsTuple(date:),
+                                    date: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
+                                    date2: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515)
+                )
+                */
+                
+            case 4: // Epochs
                 // UNIX time
-                Text("UNIX time").font(.system(size: 20))
-                Text("Time since midnight on 1 January, 1970")
-                createIntervalClock(index: &index, interval: now.timeIntervalSince1970)
-                
-                // 2038 bug (UNIX)
-                Text("2³¹ seconds after Unix epoch").font(.system(size: 20))
-                Text("Time to 03:14:08 on 19 January, 2038")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - 1169176448)
-                
-                // 2106 bug (UNIX)
-                Text("2³² seconds after Unix epoch").font(.system(size: 20))
-                Text("Time to 06:28:16 on 7 February, 2106")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - 3316660096)
+                Text("UNIX time")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(1969, 10, 19, hour: 0),
+                                absoluteDate2: setGregorianDate(1970, 1, 1, hour: 0),
+                                closestDate: setDate(1970, 1, 1, hour: 0),
+                                absoluteTime: .seconds(-978307200)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now, absoluteTime: .seconds(-978307200)))
                 
                 // CFAbsoluteTime
-                Text("Absolute time").font(.system(size: 20))
-                Text("Time since midnight on 1 January, 2001")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate)
-            case 4: // Dates 1
+                Text("Absolute time")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(2000, 10, 19, hour: 0),
+                                absoluteDate2: setGregorianDate(2001, 1, 1, hour: 0),
+                                closestDate: setDate(2001, 1, 1, hour: 0),
+                                absoluteTime: .zero))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now, absoluteTime: .zero))
+                
+                // 2038 bug (UNIX)
+                Text("2³¹ seconds after Unix epoch")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(2037, 11, 6, hour: 3, minute: 14, second: 8),
+                                absoluteDate2: setGregorianDate(2038, 1, 19, hour: 3, minute: 14, second: 8),
+                                closestDate: setDate(2038, 1, 19, hour: 3, minute: 14, second: 8),
+                                absoluteTime: .seconds(1169176448)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now,
+                                                       absoluteTime: .seconds(1169176448)))
+                
+                // 2106 bug (UNIX)
+                Text("2³² seconds after Unix epoch")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(2105, 11, 24, hour: 6, minute: 28, second: 16),
+                                absoluteDate2: setGregorianDate(2106, 2, 7, hour: 6, minute: 28, second: 16),
+                                closestDate: setDate(2106, 2, 7, hour: 6, minute: 28, second: 16),
+                                absoluteTime: .seconds(3316660096)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now,
+                                                       absoluteTime: .seconds(3316660096)))
+                
+            case 5: // Dates 1
+                // Maximum APFS date
+                // 2^32 - 1 seconds after HFS epoch
+                Text("First date beyond HFS")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(2039, 11, 24, hour: 6, minute: 28, second: 16),
+                                absoluteDate2: setGregorianDate(2040, 2, 6, hour: 6, minute: 28, second: 16),
+                                closestDate: setDate(2040, 2, 6, hour: 6, minute: 28, second: 16),
+                                absoluteTime: .seconds(1233815296)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now,
+                                                       absoluteTime: .seconds(1233815296)))
+                
                 // Timer bug count
                 // 128 years * 365.2425 days/year * 86400 seconds/day after CFAbsoluteTime epoch
-                Text("Timer bug").font(.system(size: 20))
-                Text("Time to 00:57:36 on 1 January, 2129")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - 4039289856)
+                Text("Timer bug")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(2128, 10, 18, hour: 0, minute: 57, second: 36),
+                                absoluteDate2: setGregorianDate(2129, 1, 1, hour: 0, minute: 57, second: 36),
+                                closestDate: setDate(2129, 1, 1, hour: 0, minute: 57, second: 36),
+                                absoluteTime: .seconds(4039289856)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now,
+                                                       absoluteTime: .seconds(4039289856)))
                 
                 // Maximum settings date
                 // 2^63 - 1 nanoseconds after CFAbsoluteTime epoch
-                Text("Maximum settings date").font(.system(size: 20))
-                Text("Time to 23:47:16.854775808 on 11 April, 2293")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - 9223372036.854775808)
+                Text("First date beyond settings")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(2293, 1, 27, hour: 23, minute: 47, second: 16, nanosecond: 854775808),
+                                absoluteDate2: setGregorianDate(2293, 4, 11, hour: 23, minute: 47, second: 16, nanosecond: 854775808),
+                                closestDate: setDate(2293, 4, 11, hour: 23, minute: 47, second: 16, nanosecond: 854775808),
+                                absoluteTime: .seconds(9223372036) + .nanoseconds(854775808)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now,
+                                                       absoluteTime: .seconds(9223372036) + .nanoseconds(854775808)))
                 
                 // Maximum APFS date
                 // 2^64 - 1 nanoseconds after Unix epoch
-                Text("Maximum APFS date").font(.system(size: 20))
-                Text("Time to 23:34:33.709551616 on 21 July, 2554")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - 17468436873.709551616)
-            case 5: // Dates 2
+                Text("First date beyond APFS")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(2554, 5, 4, hour: 23, minute: 34, second: 33, nanosecond: 709551616),
+                                absoluteDate2: setGregorianDate(2554, 7, 21, hour: 23, minute: 34, second: 33, nanosecond: 709551616),
+                                closestDate: setDate(2554, 7, 21, hour: 23, minute: 34, second: 33, nanosecond: 709551616),
+                                absoluteTime: .seconds(17468436873) + .nanoseconds(709551616)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now,
+                                                       absoluteTime: .seconds(17468436873) + .nanoseconds(709551616)))
+            case 6: // Dates 2
                 // Minimum calendar date (JD 0)
-                Text("Minimum calendar date").font(.system(size: 20))
-                Text("Time since noon on 24 November, -4713")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate + 211845067200)
-                
-                // Maximum calendar date
-                Text("Maximum calendar date").font(.system(size: 20))
-                Text("Time to midnight on 7 February, 506713")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - 15927175497600)
+                Text("Minimum calendar date")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(-4713, 11, 1, hour: 12),
+                                absoluteDate2: setGregorianDate(-4713, 11, 24, hour: 12),
+                                closestDate: setDate(-4712, 1, 1, hour: 12),
+                                absoluteTime: .seconds(-211845067200)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: getJulianDayNumberInterval(date: now))
                 
                 // NSDate.distantPast
-                Text("Distant past").font(.system(size: 20))
-                Text("Time since midnight on 30 December, 1")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - Date.distantPast.timeIntervalSinceReferenceDate)
+                Text("Distant past")
+                let _ = precondition(Date.distantPast == setDate(1, 1, 1, hour: 0))
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(0, 11, 1, hour: 0),
+                                absoluteDate2: setGregorianDate(0, 12, 30, hour: 0),
+                                closestDate: Date.distantPast))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: subtractDate(now, setJulianDate(0, 11, 1, hour: 0)))
                 
                 // NSDate.distantFuture
-                Text("Distant future").font(.system(size: 20))
-                Text("Time to midnight on 1 January, 4001")
-                createIntervalClock(index: &index, interval: now.timeIntervalSinceReferenceDate - Date.distantFuture.timeIntervalSinceReferenceDate)
-            case 6: // Calendars
-                // TODO: Baha'i calendar?
+                Text("Distant future")
+                let _ = precondition(Date.distantFuture == setDate(4001, 1, 1, hour: 0))
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(4000, 10, 4, hour: 0),
+                                absoluteDate2: setGregorianDate(4001, 1, 1, hour: 0),
+                                closestDate: Date.distantFuture))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: subtractDate(now, setJulianDate(4000, 10, 4, hour: 0)))
                 
+                // Maximum calendar date
+                Text("Maximum calendar date")
+                Text(epochLabel(reference: now,
+                                absoluteDate: setJulianDate(506702, 7, 14, hour: 0),
+                                absoluteDate2: setGregorianDate(506713, 2, 7, hour: 0),
+                                closestDate: setDate(506713, 2, 7, hour: 0),
+                                absoluteTime: .seconds(15927175497600)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                createIntervalClock(index: &index, date: now,
+                                    interval: interval(date: now,
+                                                       absoluteTime: .seconds(15927175497600)))
+            
+            case 7: // Calendars 2
                 // Chinese calendar
                 // Epoch reason: 2637 BC starts a 60-year cycle
                 // presumed to have contained the Yellow Emperor's reign
-                Text("Chinese calendar").font(.system(size: 20))
-                Text("01 First Month [1], 1 1 = 15 February, -2636")
-                Text("01 First Month [1], 1 78 = 2 February, 1984")
-                createClock(index: &index, delta: 0,
+                Text("Chinese calendar")
+                Text(epochString(date: setJulianDate(1983, 11, 20, hour: 0),
+                                 generator: calendarGenerator(identifier: .chinese)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 First Month [1], 1 1 = 15 February, -2636\n" +
+                     "01 First Month [1], 1 78 = 2 February, 1984")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
                             identifier: Calendar.Identifier.chinese)
                 
-                // Hebrew calendar
-                // Epoch reason: Creation of the world according to Maimonides in 1178 AD
-                Text("Hebrew calendar").font(.system(size: 20))
-                Text("01 Tishri [1], 1 AM = 7 September, -3760")
-                createClock(index: &index, delta: 0,
-                            identifier: Calendar.Identifier.hebrew)
+                // Indian national calendar
+                // Epoch reason: Rule of king Chashtana in 78 CE
+                Text("Indian national calendar")
+                Text(epochString(date: setJulianDate(78, 1, 24, hour: 0),
+                                 generator: calendarGenerator(identifier: .indian)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Chaitra [1], 0 Saka = 22 March, 78")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: Calendar.Identifier.indian)
                 
                 // Islamic calendar
                 // Epoch reason: Hijrah (Muhammad's journey from Mecca to Medina)
                 // according to Umar ibn Al-Khattab in 638 AD
-                Text("Islamic calendar").font(.system(size: 20))
-                Text("01 Muharram [1], 1 AH = 18 July, 622")
-                createClock(index: &index, delta: 0,
+                Text("Islamic calendar")
+                Text(epochString(date: setJulianDate(622, 5, 15, hour: 0),
+                                 generator: calendarGenerator(identifier: .islamic)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Muharram [1], 1 AH = 18 July, 622")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
                             identifier: Calendar.Identifier.islamic)
-            case 7: // Calendars 2
-                // Thai Buddhist calendar
-                // Epoch reason: Death of Siddhartha Gautama
-                // according to Thai Buddhist tradition is 11 March 544 BCE
-                Text("Thai Buddhist calendar").font(.system(size: 20))
-                Text("15 October [10], 2125 BE = 15 October, 1582")
-                createClock(index: &index, delta: 0,
-                            identifier: Calendar.Identifier.buddhist)
                 
-                // Indian national calendar
-                // Epoch reason: Rule of king Chashtana in 78 CE
-                Text("Indian national calendar").font(.system(size: 20))
-                Text("01 Chaitra [1], 0 Saka = 22 March, 78")
-                createClock(index: &index, delta: 0,
-                            identifier: Calendar.Identifier.indian)
+                // Iranian Solar Hijri calendar
+                // Epoch reason: Hijrah, but counts solar years instead of lunar years
+                Text("Iranian Solar Hijri calendar")
+                Text(epochString(date: setJulianDate(622, 1, 18, hour: 0),
+                                 generator: calendarGenerator(identifier: .persian)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Farvardin [1], 1 AP = 21 March, 622")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: Calendar.Identifier.persian)
+                
+            case 8: // Calendars
+                // Julian calendar
+                // Note: Inconsistent leap years in early adoption not accounted for
+                // Epoch reason: Jesus' incarnation according to Dionysius in 525 AD
+                Text("Julian calendar")
+                Text(epochString(date: setJulianDate(1, 1, 1, hour: 0),
+                                 generator: getJulianTuple))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Martius [1], 1 AD = 27 February, 1")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: "julian")
                 
                 // Ethiopic calendar
                 // Annunciation of the Incarnation of Jesus on 25 March AD 9 (Julian),
                 // as calculated by Annianus of Alexandria c. 400
-                Text("Ethiopic calendar").font(.system(size: 20))
-                Text("01 Meskerem [1], 1 ERA1 = 27 August, 8")
-                createClock(index: &index, delta: 0,
+                Text("Ethiopic calendar")
+                Text(epochString(date: setJulianDate(8, 6, 29, hour: 0),
+                                 generator: calendarGenerator(identifier: .ethiopicAmeteMihret)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Meskerem [1], 1 Amete Mihret = 27 August, 8")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
                             identifier: Calendar.Identifier.ethiopicAmeteMihret)
                 
-                // Iranian Solar Hijri calendar
-                // Epoch reason: Hijrah, but counts solar years instead of lunar years
-                Text("Iranian Solar Hijri calendar").font(.system(size: 20))
-                Text("01 Farvardin [1], 1 AP = 21 March, 622")
-                createClock(index: &index, delta: 0,
-                            identifier: Calendar.Identifier.persian)
-            case 8: // Ancient Calendars
-                // Julian calendar
-                // Note: Inconsistent leap years in early adoption not accounted for
-                // Epoch reason: Jesus' incarnation according to Dionysius in 525 AD
-                Text("Julian calendar").font(.system(size: 20))
-                Text("01 Martius [1], 1 AD = 27 February, 1")
-                createClock(index: &index, delta: 0, identifier: "julian")
+                // Thai Buddhist calendar
+                // Epoch reason: Death of Siddhartha Gautama
+                // according to Thai Buddhist tradition is 11 March 544 BCE
+                Text("Thai Buddhist calendar")
+                Text(epochString(date: setJulianDate(1582, 8, 5, hour: 0),
+                                 generator: calendarGenerator(identifier: .buddhist)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("15 October [10], 2125 BE = 15 October, 1582")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: Calendar.Identifier.buddhist)
                 
+                
+                // Baha'i calendar
+                // Tabular adjustment provided for 2015 ..< 2065
+                // NOTE: We assume the year starts on 20 March from then on
+                // Epoch reason: 1844 AD is the year the Bab started his ministry
+                Text("Baha'i calendar")
+                Text(epochString(date: setJulianDate(1844, 1, 9, hour: 0),
+                                 generator: getBahaiTuple))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Bahá [1], 1 BE = 21 March, 1844")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: "bahai")
+            case 9: // Calendars 3
                 // Mayan long count calendar
                 // Epoch reason: Creation according to Maya
-                Text("Mayan Long Count calendar").font(.system(size: 20))
-                Text("00.00.00.00.00.00 = 11 August, 3114 BC")
-                createClock(index: &index, delta: 0, identifier: "mayan")
+                Text("Mayan Long Count calendar")
+                Text(epochString(date: setJulianDate(-3113, 7, 6, hour: 0),
+                                 generator: getMayanTuple))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("00.00.00.00.00.00 = 11 August, 3114 BC")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: "mayan")
+                
+                // Hebrew calendar
+                // Epoch reason: Creation of the world according to Maimonides in 1178 AD
+                Text("Hebrew calendar")
+                Text(epochString(date: setJulianDate(-3760, 8, 7, hour: 0),
+                                 generator: calendarGenerator(identifier: .hebrew)))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Tishri [1], 1 AM = 7 September, -3760")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: Calendar.Identifier.hebrew)
                 
                 // The next two calendars are the same,
                 // except for month names and their epoch
@@ -351,28 +625,35 @@ struct MultipleContentView: View {
                 // Ancient Babylonian calendar
                 // Epoch reason: Babylonian reckoning of Seleucid era,
                 // from Seleucus I Nicator's reconquest of Babylon in 312-1 BC
-                Text("Ancient Babylonian calendar").font(.system(size: 20))
-                Text("01 Nīsannu [1], 1 SE = 28 March, 311 BC")
-                createClock(index: &index, delta: 0, identifier: "babylon")
+                Text("Ancient Babylonian calendar")
+                Text(epochString(date: setJulianDate(-310, 1, 28, hour: 0),
+                                 generator: getBabylonTuple))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Nīsannu [1], 1 SE = 28 March, 311 BC")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: "babylon")
                 
-                // Rules-based appr Sumerian calendar
+                // Ancient Sumerian calendar
                 // Epoch reason: Reign of Babylonian king Nabû-nāṣir who reformed the calendar began in 747 BC
-                Text("Ancient Sumerian calendar").font(.system(size: 20))
-                Text("01 Parazaŋar [1], 1 AN = 14 April, 747 BC")
-                createClock(index: &index, delta: 0, identifier: "sumerian")
-            case 9: // Timer Test
+                Text("Ancient Sumerian calendar")
+                Text(epochString(date: setJulianDate(-746, 2, 14, hour: 0),
+                                 generator: getSumerianTuple))
+                    .font(.system(size: 14)).multilineTextAlignment(.center)
+                /*Text("01 Parazaŋar [1], 1 AN = 14 April, 747 BC")
+                    .font(.system(size: 14)).multilineTextAlignment(.center)*/
+                createClock(index: &index, delta: .zero, date: now,
+                            identifier: "sumerian")
+            case 10: // Timer Test
                 Button("Test") {
                     isWaiting = true
                     showDetails = true
-                    let d1 = Date().timeIntervalSinceReferenceDate
-                    let length: TimeInterval = 1
-                    let factor: TimeInterval = 1e6
-                    let expect = length * factor
+                    let d1 = AbsoluteDate().timeIntervalSinceReferenceDate
+                    let length: TimeInterval = 1.0
                     _ = Timer.scheduledTimer(withTimeInterval: length, repeats: false) { _ in
-                        let d2 = Date().timeIntervalSinceReferenceDate
-                        result = (d2 - d1) * factor
-                        let ratio = result / expect
-                        pass = ratio > 0.9 && ratio < 1.1
+                        let d2 = AbsoluteDate().timeIntervalSinceReferenceDate
+                        result = d2 - d1
+                        pass = result > .milliseconds(900) && result < .milliseconds(1100)
                         isWaiting = false
                     }
                 }.font(.largeTitle)
@@ -381,7 +662,7 @@ struct MultipleContentView: View {
                     Text("\n")
                     let str = isWaiting ? "Testing..." : (
                         "Expect: \(format(value: 1e6)) μs = 1 s\n" +
-                        "Actual: \(format(value: result)) μs\n"
+                        "Actual: \(format(value: (result * 1e6).timeComponents.seconds)) μs"
                     )
                     Text(str).font(.title)
                     if !isWaiting {
@@ -393,18 +674,23 @@ struct MultipleContentView: View {
                 
                 Spacer(minLength: 30)
                 
+                // Errors in TimeInterval, for comparison purposes
+                Text("UNIX error: \(format(value: 1e6 * now.closestDate.timeIntervalSince1970.ulp, digits: 3)) μs\n" +
+                     "Absolute error: \(format(value: 1e6 * now.closestDate.timeIntervalSinceReferenceDate.ulp, digits: 3)) μs\n")
+                
                 Text("Beginning January 1, 2129 at 00:57:36, timers trigger immediately instead of respecting the duration.\nThis test creates a 1 second timer, allowing you to test if timers work as expected.")
             default:
                 Text("Unimplemented")
             }
+        }.onReceive(MainView.runLoopTimer) { time in
+            now = AbsoluteDate()
         }
     }
 }
 
-struct MultipleContentView_Previews: PreviewProvider {
+struct MainView_Previews: PreviewProvider {
     static var previews: some View {
-        MultipleContentView()
-            /*.background(Color(UIColor.systemBackground))
-            .environment(\.colorScheme, .dark)*/
+        MainView()
+            .frame(width: 500, height: 700)
     }
 }
