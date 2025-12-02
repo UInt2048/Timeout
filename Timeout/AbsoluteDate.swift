@@ -60,9 +60,8 @@ import UInt128
 
 extension Duration {
     init(machTicks: UInt64) {
-        var s_timebase_info = mach_timebase_info_data_t()
-        mach_timebase_info(&s_timebase_info)
-        let attoseconds: Int128 = Int128(1_000_000_000) * Int128(machTicks) * Int128(s_timebase_info.numer) / Int128(s_timebase_info.denom)
+        let attoseconds: Int128 = Int128(1_000_000_000) * Int128(machTicks) *
+            Int128(DeltaT.global.timebase_info.numer) / Int128(DeltaT.global.timebase_info.denom)
         self.init(attoseconds: attoseconds)
     }
     

@@ -9,6 +9,12 @@
 /* Begin PBXBuildFile section */
 		48030C2F2ED23C86007A7561 /* DateAlgorithms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */; };
 		48030C312ED25893007A7561 /* DateBabylon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48030C302ED2588A007A7561 /* DateBabylon.swift */; };
+		48A87D272EDDBB8D005BC8A4 /* tz.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D252EDDBB8C005BC8A4 /* tz.cpp */; };
+		48A87D282EDDBB8D005BC8A4 /* LeapSecond.mm in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D242EDDBB8C005BC8A4 /* LeapSecond.mm */; };
+		48A87D292EDDBB8D005BC8A4 /* ios.mm in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D222EDDBB8C005BC8A4 /* ios.mm */; };
+		48A87D2E2EDDBBB9005BC8A4 /* dut1.csv in Resources */ = {isa = PBXBuildFile; fileRef = 48A87D2A2EDDBBB9005BC8A4 /* dut1.csv */; };
+		48A87D302EDDCCB8005BC8A4 /* DeltaT.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D2F2EDDCCB0005BC8A4 /* DeltaT.swift */; };
+		48A87D332EDDCD66005BC8A4 /* SwiftCSV in Frameworks */ = {isa = PBXBuildFile; productRef = 48A87D322EDDCD66005BC8A4 /* SwiftCSV */; };
 		48B8DB602ED9F3C700C27814 /* CalendarTuple.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB5F2ED9F3C100C27814 /* CalendarTuple.swift */; };
 		48B8DB622ED9F55C00C27814 /* DateMars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB612ED9F55800C27814 /* DateMars.swift */; };
 		48B8DB642ED9F5A100C27814 /* DateJulian.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB632ED9F59E00C27814 /* DateJulian.swift */; };
@@ -30,6 +36,18 @@
 		48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateAlgorithms.swift; sourceTree = "<group>"; };
 		48030C302ED2588A007A7561 /* DateBabylon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateBabylon.swift; sourceTree = "<group>"; };
 		48030C322ED27FEE007A7561 /* DateBabylon.ts */ = {isa = PBXFileReference; explicitFileType = sourcecode.typescript; path = DateBabylon.ts; sourceTree = "<group>"; };
+		48A87D182EDD251B005BC8A4 /* Timeout-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Timeout-Bridging-Header.h"; sourceTree = "<group>"; };
+		48A87D1D2EDDBB8C005BC8A4 /* date.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = date.h; sourceTree = "<group>"; };
+		48A87D1E2EDDBB8C005BC8A4 /* ios.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ios.h; sourceTree = "<group>"; };
+		48A87D1F2EDDBB8C005BC8A4 /* tz.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tz.h; sourceTree = "<group>"; };
+		48A87D202EDDBB8C005BC8A4 /* tz_private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tz_private.h; sourceTree = "<group>"; };
+		48A87D222EDDBB8C005BC8A4 /* ios.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ios.mm; sourceTree = "<group>"; };
+		48A87D232EDDBB8C005BC8A4 /* LeapSecond.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LeapSecond.h; sourceTree = "<group>"; };
+		48A87D242EDDBB8C005BC8A4 /* LeapSecond.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LeapSecond.mm; sourceTree = "<group>"; };
+		48A87D252EDDBB8C005BC8A4 /* tz.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = tz.cpp; sourceTree = "<group>"; };
+		48A87D2A2EDDBBB9005BC8A4 /* dut1.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = dut1.csv; sourceTree = "<group>"; };
+		48A87D2B2EDDBBB9005BC8A4 /* FetchIERS.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = FetchIERS.py; sourceTree = "<group>"; };
+		48A87D2F2EDDCCB0005BC8A4 /* DeltaT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeltaT.swift; sourceTree = "<group>"; };
 		48B8DB5F2ED9F3C100C27814 /* CalendarTuple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarTuple.swift; sourceTree = "<group>"; };
 		48B8DB612ED9F55800C27814 /* DateMars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateMars.swift; sourceTree = "<group>"; };
 		48B8DB632ED9F59E00C27814 /* DateJulian.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateJulian.swift; sourceTree = "<group>"; };
@@ -54,12 +72,43 @@
 			buildActionMask = 2147483647;
 			files = (
 				48C8D4B22EDBB09100BB261F /* UInt128 in Frameworks */,
+				48A87D332EDDCD66005BC8A4 /* SwiftCSV in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		48A87D212EDDBB8C005BC8A4 /* date */ = {
+			isa = PBXGroup;
+			children = (
+				48A87D1D2EDDBB8C005BC8A4 /* date.h */,
+				48A87D1E2EDDBB8C005BC8A4 /* ios.h */,
+				48A87D1F2EDDBB8C005BC8A4 /* tz.h */,
+				48A87D202EDDBB8C005BC8A4 /* tz_private.h */,
+			);
+			path = date;
+			sourceTree = "<group>";
+		};
+		48A87D262EDDBB8C005BC8A4 /* tzdata */ = {
+			isa = PBXGroup;
+			children = (
+				48A87D212EDDBB8C005BC8A4 /* date */,
+				48A87D222EDDBB8C005BC8A4 /* ios.mm */,
+				48A87D252EDDBB8C005BC8A4 /* tz.cpp */,
+			);
+			path = tzdata;
+			sourceTree = "<group>";
+		};
+		48A87D2C2EDDBBB9005BC8A4 /* iers */ = {
+			isa = PBXGroup;
+			children = (
+				48A87D2A2EDDBBB9005BC8A4 /* dut1.csv */,
+				48A87D2B2EDDBBB9005BC8A4 /* FetchIERS.py */,
+			);
+			path = iers;
+			sourceTree = "<group>";
+		};
 		D9CB0A4429988D9400B7D3F0 = {
 			isa = PBXGroup;
 			children = (
@@ -79,21 +128,27 @@
 		D9CB0A4F29988D9400B7D3F0 /* Timeout */ = {
 			isa = PBXGroup;
 			children = (
+				48A87D232EDDBB8C005BC8A4 /* LeapSecond.h */,
+				48A87D242EDDBB8C005BC8A4 /* LeapSecond.mm */,
+				48A87D182EDD251B005BC8A4 /* Timeout-Bridging-Header.h */,
 				48C8D4B52EDBB5B700BB261F /* AbsoluteDate.swift */,
 				D9CB0A5F29988DDD00B7D3F0 /* AnalogClockView.swift */,
 				48B8DB5F2ED9F3C100C27814 /* CalendarTuple.swift */,
 				48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */,
 				48030C302ED2588A007A7561 /* DateBabylon.swift */,
-				48030C322ED27FEE007A7561 /* DateBabylon.ts */,
 				48B8DB652ED9F5A400C27814 /* DateBahai.swift */,
 				48B8DB672EDB315800C27814 /* DateGregorian.swift */,
 				48B8DB632ED9F59E00C27814 /* DateJulian.swift */,
 				48B8DB612ED9F55800C27814 /* DateMars.swift */,
+				48A87D2F2EDDCCB0005BC8A4 /* DeltaT.swift */,
 				48C8D4AE2EDBACA800BB261F /* DurationPolyfill.swift */,
 				48C078A82ED3582F0026D484 /* Extensions.swift */,
 				D9CB0A5029988D9400B7D3F0 /* Main.swift */,
 				48E49ADF2ECD21EB0055236B /* MainView.swift */,
 				48C078A62ED3432F0026D484 /* MainViewHelpers.swift */,
+				48A87D2C2EDDBBB9005BC8A4 /* iers */,
+				48A87D262EDDBB8C005BC8A4 /* tzdata */,
+				48030C322ED27FEE007A7561 /* DateBabylon.ts */,
 				D9CB0A5429988D9700B7D3F0 /* Assets.xcassets */,
 				D9CB0A5629988D9700B7D3F0 /* Timeout.entitlements */,
 				D9CB0A5729988D9700B7D3F0 /* Preview Content */,
@@ -156,6 +211,7 @@
 			mainGroup = D9CB0A4429988D9400B7D3F0;
 			packageReferences = (
 				48C8D4B02EDBB09100BB261F /* XCRemoteSwiftPackageReference "UInt128" */,
+				48A87D312EDDCD66005BC8A4 /* XCRemoteSwiftPackageReference "SwiftCSV" */,
 			);
 			productRefGroup = D9CB0A4E29988D9400B7D3F0 /* Products */;
 			projectDirPath = "";
@@ -171,6 +227,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				48A87D2E2EDDBBB9005BC8A4 /* dut1.csv in Resources */,
 				D9CB0A5929988D9700B7D3F0 /* Preview Assets.xcassets in Resources */,
 				D9CB0A5529988D9700B7D3F0 /* Assets.xcassets in Resources */,
 			);
@@ -188,11 +245,15 @@
 				48C8D4B62EDBB5C300BB261F /* AbsoluteDate.swift in Sources */,
 				48E49AE02ECD21EC0055236B /* MainView.swift in Sources */,
 				48B8DB602ED9F3C700C27814 /* CalendarTuple.swift in Sources */,
+				48A87D302EDDCCB8005BC8A4 /* DeltaT.swift in Sources */,
 				48B8DB642ED9F5A100C27814 /* DateJulian.swift in Sources */,
 				48030C312ED25893007A7561 /* DateBabylon.swift in Sources */,
 				48B8DB662ED9F5A900C27814 /* DateBahai.swift in Sources */,
 				48030C2F2ED23C86007A7561 /* DateAlgorithms.swift in Sources */,
 				48C8D4AF2EDBACAC00BB261F /* DurationPolyfill.swift in Sources */,
+				48A87D272EDDBB8D005BC8A4 /* tz.cpp in Sources */,
+				48A87D282EDDBB8D005BC8A4 /* LeapSecond.mm in Sources */,
+				48A87D292EDDBB8D005BC8A4 /* ios.mm in Sources */,
 				D9CB0A5129988D9400B7D3F0 /* Main.swift in Sources */,
 				48C078A72ED343350026D484 /* MainViewHelpers.swift in Sources */,
 				48B8DB682EDB315D00C27814 /* DateGregorian.swift in Sources */,
@@ -209,7 +270,7 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
@@ -259,8 +320,17 @@
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				OTHER_CFLAGS = (
+					"-DHAS_REMOTE_API=0",
+					"-DUSE_SHELL_API",
+					"-DAUTO_DOWNLOAD=0",
+					"-DUSE_OS_TZDB=1",
+				);
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CFLAGS)";
+				OTHER_LDFLAGS = "-lz";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/$(PROJECT_NAME)/$(SWIFT_MODULE_NAME)-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
@@ -271,7 +341,7 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
@@ -314,8 +384,17 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
+				OTHER_CFLAGS = (
+					"-DHAS_REMOTE_API=0",
+					"-DUSE_SHELL_API",
+					"-DAUTO_DOWNLOAD=0",
+					"-DUSE_OS_TZDB=1",
+				);
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CFLAGS)";
+				OTHER_LDFLAGS = "-lz";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/$(PROJECT_NAME)/$(SWIFT_MODULE_NAME)-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 			};
 			name = Release;
@@ -425,17 +504,30 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		48A87D312EDDCD66005BC8A4 /* XCRemoteSwiftPackageReference "SwiftCSV" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/swiftcsv/SwiftCSV";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.10.0;
+			};
+		};
 		48C8D4B02EDBB09100BB261F /* XCRemoteSwiftPackageReference "UInt128" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/mgriebling/UInt128";
 			requirement = {
-				kind = exactVersion;
-				version = 3.1.3;
+				kind = upToNextMinorVersion;
+				minimumVersion = 3.1.3;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		48A87D322EDDCD66005BC8A4 /* SwiftCSV */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 48A87D312EDDCD66005BC8A4 /* XCRemoteSwiftPackageReference "SwiftCSV" */;
+			productName = SwiftCSV;
+		};
 		48C8D4B12EDBB09100BB261F /* UInt128 */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 48C8D4B02EDBB09100BB261F /* XCRemoteSwiftPackageReference "UInt128" */;

@@ -127,13 +127,6 @@ func uptime(reference: AbsoluteDate) -> Duration {
     return .zero
 }
 
-func getContinuousTimeInterval(ticks: UInt64) -> TimeInterval {
-    var s_timebase_info = mach_timebase_info_data_t()
-    mach_timebase_info(&s_timebase_info)
-    let corrected : UInt64 = ticks * UInt64(s_timebase_info.numer) / UInt64(s_timebase_info.denom)
-    return TimeInterval(corrected) / 1e9
-}
-
 func getIntervalRemainder(interval: Duration) -> (days: Int64, remainder: Duration) {
     let (seconds, attoseconds) = interval.timeComponents
     let days = seconds / Int64(one_day)
@@ -210,45 +203,4 @@ func epochLabel(reference: AbsoluteDate, absoluteDate date: AbsoluteDate, absolu
     }
     let localTuple = getCalendarTuple(date: date, identifier: .iso8601)
     return "Time \(reference < date ? "to" : "since") \(calendarTupleString(localTuple, hideMidnight: true))"
-}
-
-// ΔT = TT - UT1
-func getDeltaT(date: AbsoluteDate) -> Duration {
-    func getTTOffsetFromTAI() -> Duration {
-        // Does not change: TT = TAI + 32.184 s
-        .seconds(32) + .milliseconds(184)
-    }
-    
-    // Note to all time lords: Obtain IERS bulletins from https://datacenter.iers.org/bulletins.php
-    
-    // From IERS Bulletin C, last adjustment effective 2017 January 1, 0h UTC
-    func getUTCOffsetFromTAI(date: AbsoluteDate) -> Duration {
-        // Announced in C 52 ... C 70
-        if date >= setGregorianDate(2017, 1, 1, hour: 0) {
-            return .seconds(37) * -1
-        }
-        // Announced in C 49 ... C 52
-        if date >= setGregorianDate(2015, 7, 1, hour: 0) {
-            return .seconds(36) * -1
-        }
-        // Announced in C 43 ... C 49
-        if date >= setGregorianDate(2012, 7, 1, hour: 0) {
-            return .seconds(35) * -1
-        }
-        // Announced in C ? ... C 43
-        if date >= setGregorianDate(2009, 1, 1, hour: 0) {
-            return .seconds(34) * -1
-        }
-        // TODO: Get the rest of these
-        return .zero
-    }
-    
-    // From IERS Bulletin D, last adjustment effective 10 July 2025, 0h UTC
-    // DUT1 = UT1 - UTC
-    func getDUT1() -> Duration {
-        .milliseconds(100)
-        // TODO: Get the rest of these
-    }
-    
-    return getTTOffsetFromTAI() - getUTCOffsetFromTAI(date: date) - getDUT1()
 }

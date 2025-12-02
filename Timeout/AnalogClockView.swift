@@ -113,7 +113,7 @@ struct AnalogClockView: View {
             Path { path in
                 path.move(to: center)
                 
-                let height = innerRadius - 20
+                let height = innerRadius * 0.8
                 
                 let radian = Angle(degrees: second * (360 / Double(seconds)) - 90).radians
                 let x = centerX + height * cos(radian)
@@ -151,7 +151,7 @@ struct AnalogClockView: View {
                 
                 path.addLine(to: CGPoint(x: x, y: y))
             }
-            .stroke(style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            .stroke(style: StrokeStyle(lineWidth: 4, lineCap: .round))
             .foregroundColor(foregroundColor)
             
             Circle()
@@ -173,5 +173,6 @@ struct AnalogClockView: View {
 struct AnalogClockView_Previews: PreviewProvider {
     static var previews: some View {
         AnalogClockView(foregroundColor: .constant(.red), rate: 1)
+            .frame(width: 500, height: 700)
     }
 }

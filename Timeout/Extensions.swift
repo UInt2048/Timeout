@@ -13,6 +13,21 @@ extension Bool {
     }
 }
 
+extension LeapSecond {
+    var absoluteDate: AbsoluteDate {
+        AbsoluteDate(timeIntervalSinceReferenceDate: .seconds(getDate()) - .seconds(978307200))
+    }
+    
+    var duration: Duration {
+        .seconds(getValue())
+    }
+    
+    convenience init(_ absoluteDate: AbsoluteDate, duration: Duration) {
+        self.init(date: Int(absoluteDate.timeIntervalSinceReferenceDate.timeComponents.seconds) + 978307200,
+                  value: duration.timeComponents.seconds)
+    }
+}
+
 extension Collection {
     // Returns the element at the specified index if it is within bounds, otherwise nil.
     subscript(safe index: Index) -> Element? {
