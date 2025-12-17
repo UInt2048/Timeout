@@ -1,8 +1,8 @@
 //
-//  AnalogClockApp.swift
-//  AnalogClock
+//  Main.swift
+//  Timeout
 //
-//  Created by Kavinkumar on 12/02/23.
+//  Created by Matthew Benedict on 2025/12/15.
 //
 
 import SwiftUI

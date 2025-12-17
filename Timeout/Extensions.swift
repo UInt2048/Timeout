@@ -13,28 +13,6 @@ extension Bool {
     }
 }
 
-public extension LeapSecond {
-    var absoluteDate: AbsoluteDate {
-        AbsoluteDate(absoluteTime: .seconds(getDate()) + .seconds(978307200))
-    }
-    
-    var absoluteTime: AbsoluteTime {
-        absoluteDate.absoluteTime
-    }
-    
-    var duration: Duration {
-        .seconds(getValue())
-    }
-    
-    @objc override var description: String {
-        return "Leap second of \(format(duration: duration)) on \(absoluteDate)"
-    }
-    
-    convenience init(_ absoluteDate: AbsoluteDate, duration: Duration) {
-        self.init(date: Int((absoluteDate.absoluteTime - .seconds(978307200)).timeComponents.seconds), value: duration.timeComponents.seconds)
-    }
-}
-
 extension Collection {
     // Returns the element at the specified index if it is within bounds, otherwise nil.
     subscript(safe index: Index) -> Element? {
@@ -48,6 +26,10 @@ extension TimeZone {
             return .gmt
         }
         return TimeZone(secondsFromGMT: 0)!
+    }
+    
+    static func TAI(date: any AbsoluteDateProtocol) -> TimeZone {
+        return TimeZone(secondsFromGMT: Int(DeltaT.global.getDTAI(date: TAIAbsoluteDate(date)).timeComponents.seconds))!
     }
 }
 
@@ -106,21 +88,21 @@ public extension Duration {
     }
 }
 
-extension AbsoluteDate {
+extension AbsoluteDateProtocol {
     func getGregorianYear() -> Int {
-        let components = getGregorianDateComponents(date: self)
+        let components = getGregorianDateComponents(self)
         let era = components.era!
         let year = components.year!
         return era == 1 ? year : -year + 1
     }
-    
+
     func getDayOfGregorianYear() -> Int {
-        let components = getGregorianDateComponents(date: self)
+        let components = getGregorianDateComponents(self)
         let year = components.year!
-        let month = components.month!
+        let month = components.month! - 1
         let day = components.day!
-        
+
         let lengths = [31, 28 + (gregorianLeapYear(year) ? 1 : 0), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
         return lengths[0 ..< month].reduce(0, +) + day
     }
-}
+ }

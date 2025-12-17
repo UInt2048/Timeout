@@ -1,14 +1,19 @@
 //
 //  AnalogClockView.swift
-//  AnalogClock
+//  Timeout
 //
-//  Created by Kavinkumar on 12/02/23.
-//  
-    
+//  Created by Matthew Benedict on 2025/12/16.
+//
+
+// Originally from https://github.com/flawless-code/analog-clock-swiftui
 
 import SwiftUI
+internal import Combine
 
-struct AnalogClockView: View {
+typealias CFClockView = AnalogClockView<CFAbsoluteDate>
+typealias TAIClockView = AnalogClockView<TAIAbsoluteDate>
+
+struct AnalogClockView<AbsoluteDate: AbsoluteDateProtocol>: View {
     
     typealias AnalogClockCallback = (AbsoluteDate) -> Void
     
@@ -16,32 +21,28 @@ struct AnalogClockView: View {
     @State public var delta: Duration = .zero
     @State public var shouldTick: Bool = true
     @State public var rate: Double = 1
-    @State public var smooth: Bool = true
+    @State public var smoothSeconds: Bool = true
     @State public var componentsSource: ComponentsSource = .earth
     
-    @State private var currentTime: AbsoluteDate = AbsoluteDate()
+    @State private var currentTime: AbsoluteDate = .safeNow()
     
     var timer = Timer.publish(every: 1 / 60, on: .main, in: .common).autoconnect()
     var onUpdateTime: AnalogClockCallback? = nil
     
-    func getComponents(time: AbsoluteDate) -> (hour: Double, minute: Double, second: Double) {
-        let components = Timeout.getComponents(time: time,
-                                               componentsSource: componentsSource)
-        
+    func getComponents(date: AbsoluteDate) -> (hour: Double, minute: Double, second: Double) {
+        let components = Timeout.getComponents(date, componentsSource: componentsSource)
+        //print((components, AbsoluteDate.Type.self, componentsSource))
         var hour = Double(components.hour ?? 0)
         var minute = Double(components.minute ?? 0)
         var second = Double(components.second ?? 0)
         let nanosecond = Double(components.nanosecond ?? 0)
         
-        if componentsSource == .mars && hour >= 13 {
-            hour += 1
-        }
-        
-        if smooth {
+        if smoothSeconds {
             second += 1e-9 * nanosecond
-            minute += (1 / 60) * second
-            hour += (1 / 60) * minute
         }
+        minute += (1 / 60) * second
+        hour += (1 / 60) * minute
+        
         return (hour, minute, second)
     }
     
@@ -52,7 +53,7 @@ struct AnalogClockView: View {
             
             let seconds = 60
             let minutes = 60
-            let hours = componentsSource == .mars ? 13 : 12
+            let hours = 12
             
             let radius = geometry.size.width / 2
             let innerRadius = radius - borderWidth
@@ -62,7 +63,7 @@ struct AnalogClockView: View {
             
             let center = CGPoint(x: centerX, y: centerY)
             
-            let (hour, minute, second) = getComponents(time: currentTime + delta)
+            let (hour, minute, second) = getComponents(date: currentTime + delta)
             
             // Using this circle for creating the border
             Circle()
@@ -135,7 +136,7 @@ struct AnalogClockView: View {
                 
                 path.addLine(to: CGPoint(x: x, y: y))
             }
-            .stroke(style: StrokeStyle(lineWidth: sqrt(minDimension) / 6, lineCap: .round))
+            .stroke(style: StrokeStyle(lineWidth: sqrt(minDimension) / 4, lineCap: .round))
             .foregroundColor(foregroundColor)
             
             // Drawing hour hand
@@ -150,7 +151,7 @@ struct AnalogClockView: View {
                 
                 path.addLine(to: CGPoint(x: x, y: y))
             }
-            .stroke(style: StrokeStyle(lineWidth: sqrt(minDimension) / 3, lineCap: .round))
+            .stroke(style: StrokeStyle(lineWidth: sqrt(minDimension) / 4, lineCap: .round))
             .foregroundColor(foregroundColor)
             
             Circle()
@@ -161,8 +162,8 @@ struct AnalogClockView: View {
         .aspectRatio(1, contentMode: .fit)
         .onReceive(timer) { time in
             let oldTime = currentTime
-            currentTime = AbsoluteDate()
-            let adjust = subtractDate(currentTime, oldTime) * (1 - rate)
+            currentTime = .safeNow()
+            let adjust = closeMult(currentTime - oldTime, 1 - rate)
             delta -= adjust
             onUpdateTime?(currentTime + delta)
         }
@@ -171,7 +172,7 @@ struct AnalogClockView: View {
 
 struct AnalogClockView_Previews: PreviewProvider {
     static var previews: some View {
-        AnalogClockView(foregroundColor: .constant(.red), rate: 1)
+        TAIClockView(foregroundColor: .constant(.red), rate: 1)
             .frame(width: 500, height: 800)
     }
 }

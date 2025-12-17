@@ -12,25 +12,13 @@ let solDayRatio: Double = 1.0274912517
 let k: Double = 0.0009626
 
 func closeMult(_ d: Duration, _ r: Double) -> Duration {
-    /*
-    let x: Int = Double.significandBitCount - 1
-    var significand: UInt64 = r.significandBitPattern
-    var result = d
-    for i in x ... 0 {
-        let s = (significand / (1 << i)) != 0
-        let j = (x - i) + 1
-        if s {
-            result += result / Int64(1 << Int64(j))
-            significand -= (1 << i)
-        }
+    if (r == 0) { return .zero }
+    if (r == 1) { return d }
+    guard r > 0 && r < 1 else {
+        let (r1, r2) = floatdiv(r, 1.0)
+        return d * Int64(r1) + closeMult(d, r2)
     }
     
-    let exponent = r.exponent
-    if exponent < 0 {
-        return result / (1 << -exponent)
-    }
-    return result * (1 << exponent)
-     */
     let (d_sec, d_atto) = d.timeComponents
     let s = Double(d_sec) * r
     let a = Double(d_atto) * r
@@ -41,27 +29,27 @@ func closeMult(_ d: Duration, _ r: Double) -> Duration {
 }
 
 // Note: The "seconds" here are Mars seconds, not SI seconds!
-func getMarsSolDateMarsSeconds(date: AbsoluteDate) -> Duration {
+func getMarsSolDateMarsSeconds(date: any AbsoluteDateProtocol) -> Duration {
     // Equation from Allison and McEwen (2000), p. 227: https://www.giss.nasa.gov/pubs/docs/2000/2000_Allison_al05000n.pdf
     // As defined, consistent with the terrestrial convention for Mean Solar Time,
     // JD 2451549.5 (2000 January 06 00:00:00) corresponds to a near coincidence of the terrestrial Greenwich mean solar midnight and the Martian mean solar (prime meridian) midnight.
     // The addition of the integer number 44796 assures a positive result for the indicated fractional part in (22) for any date since JD 2405522 (1873 December 29.5).
-    let JDShift: Duration = .seconds(Int64(211813876800)) // 86400 * 2451549.5
-    let JD: Duration = getJulianDayNumberInterval(date: date) - JDShift
+    let JDShift: Duration = .seconds(Int64(4_453_833_600)) // 86400 * 51549
+    let JD: Duration = getMJDDuration(date) - JDShift
     let JDSol: Duration = closeMult(JD, 1 / solDayRatio)
     
-    let startShift: Duration = .seconds(Int64(3870374400)) // 86400 * 44796.0
-    let mapErrorCorrection: Duration = .seconds(Int64(83)) + .microseconds(Int64(168640)) // 86400 * k
+    let startShift: Duration = .seconds(Int64(3_870_374_400)) // 86400 * 44796.0
+    let mapErrorCorrection: Duration = .seconds(Int64(83)) + .microseconds(Int64(168_640)) // 86400 * k
     let zeroPoint = startShift - mapErrorCorrection
     
     return JDSol + zeroPoint
 }
 
-func getMarsSecondsDateComponents(date: AbsoluteDate) -> DateComponents {
+func getMarsSecondsDateComponents(date: any AbsoluteDateProtocol) -> DateComponents {
     let msd = getMarsSolDateMarsSeconds(date: date)
     
     let (seconds, attoseconds) = msd.timeComponents
-    let result = multiplediv(seconds, [Int64(one_day), 3600, 60, 1])
+    let result = multiplediv(seconds, [86400, 3600, 60, 1])
     let (sol, hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]), Int(result[3]))
     
     return DateComponents(day: sol,
@@ -71,18 +59,18 @@ func getMarsSecondsDateComponents(date: AbsoluteDate) -> DateComponents {
 }
 
 // Returned in SI seconds
-func getMarsSolDateInterval(date: AbsoluteDate) -> Duration {
+func getMarsSolDateInterval(date: any AbsoluteDateProtocol) -> Duration {
     // Equation from Allison and McEwen (2000), p. 227: https://www.giss.nasa.gov/pubs/docs/2000/2000_Allison_al05000n.pdf
     // As defined, consistent with the terrestrial convention for Mean Solar Time,
     // JD 2451549.5 (2000 January 06 00:00:00) corresponds to a near coincidence of the terrestrial Greenwich mean solar midnight and the Martian mean solar (prime meridian) midnight.
     // The addition of the integer number 44796 assures a positive result for the indicated fractional part in (22) for any date since JD 2405522 (1873 December 29.5).
-    let JDShift: Duration = .seconds(Int64(211_813_876_800)) // 86400 * 2451549.5
-    let JD: Duration = getJulianDayNumberInterval(date: date) - JDShift
+    let JDShift: Duration = .seconds(Int64(4_453_833_600)) // 86400 * 51549
+    let JD: Duration = getMJDDuration(date) - JDShift
     let zeroSI = Duration(secondsComponent: 3_976_775_751, attosecondsComponent: 348_586_464_213_312_000) // solDayRatio * 86400 * (44796.0 - k)
     return JD + zeroSI
 }
 
-func getMarsDateComponents(date: AbsoluteDate) -> DateComponents {
+func getMarsDateComponents(date: any AbsoluteDateProtocol) -> DateComponents {
     let exact = getMarsSolDateInterval(date: date)
     
     // Divide the number of sols out using the inexact Mars components

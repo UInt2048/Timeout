@@ -10,8 +10,8 @@ function clamp(number: number, min: number, max: number): number {
   return Math.max(min, Math.min(number, max));
 }
 
-function setDate(year: number, month: number, day: number, offset = 0): AbsoluteDate {
-  var date = new AbsoluteDate(AbsoluteDate.UTC(year, month - 1, day, 12, 0, 0) + offset);
+function setDate(year: number, month: number, day: number, offset = 0): Date {
+  var date = new Date(Date.UTC(year, month - 1, day, 12, 0, 0) + offset);
   date.setUTCFullYear(year);
   return date;
 }
@@ -91,7 +91,7 @@ function handleSpecialCasesComputus(year: number): number {
 function getNewMoonComputusDatesInternal(
   year: number,
   stopEarly: boolean = false
-): AbsoluteDate[] {
+): Date[] {
   var epact = getEpactComputus(year);
   var epactN = getEpactComputus(year + 1);
   var offset =
@@ -146,7 +146,7 @@ function getNewMoonComputusDatesInternal(
   return moons;
 }
 
-function getNewMoonComputusDates(year: number): AbsoluteDate[] {
+function getNewMoonComputusDates(year: number): Date[] {
     return getNewMoonComputusDatesInternal(year, false, true);
 }
 
@@ -179,7 +179,7 @@ function babylonTupleInternal(year: number): number[] {
   return moonDays;
 }
 
-function babylonTupleInternal(date: AbsoluteDate): [number, number, string, string, number, number] {
+function babylonTupleInternal(date: Date): [number, number, string, string, number, number] {
   var year = date.getUTCFullYear();
 
   var today = Math.floor(date.valueOf() / one_day);
@@ -220,7 +220,7 @@ function babylonTupleInternal(date: AbsoluteDate): [number, number, string, stri
   return [day, month + 1, monthNameB[month], monthNameS[month], year + 747, year + 311];
 }
 
-function convertDate(date: AbsoluteDate) {
+function convertDate(date: Date) {
   if (date.getFullYear() < -9999 || date.getFullYear() > 9999) {
     console.log("Year must be between -9999 and 9999");
   }
@@ -242,4 +242,4 @@ function convertDate(date: AbsoluteDate) {
   console.log(`Converted: ${convDate[0]} ${convDate[3]} ${convDate[5]} SE`);
 }
 
-convertDate(new AbsoluteDate());
+convertDate(new Date());

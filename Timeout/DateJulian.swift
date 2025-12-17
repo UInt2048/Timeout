@@ -7,34 +7,62 @@
 
 import Foundation
 
-// Seconds since March 1, 0 in Julian calendar
-let julianEraStart: AbsoluteTime = .seconds(-63140515200)
+// Seconds since March 1, 0, 00:00:00 UTC in Julian calendar
+let julianCFStart = CFAbsoluteDate(absoluteCF: .seconds(-63140515200), isPositiveLeapSecond: .zero)
 
-func setJulianDate(_ year: Int64, _ month: Int64, _ day: Int64, hour: Int64, minute: Int64 = 0, second: Int64 = 0, nanosecond: Int64 = 0) -> AbsoluteDate {
+// Seconds since March 1, 0, 00:00:00 TAI in Julian calendar
+let julianTAIStart = TAIAbsoluteDate(absoluteTAI: .seconds(-63140515200))
+
+public func julianCF(_ year: Int64, _ month: Int64, _ day: Int64,
+                        hour: Int64, minute: Int64, second: Int64, nanosecond: Int64 = 0) -> CFAbsoluteDate {
+    julianCF(year, month, day, .zero, hour: hour, minute: minute, second: second, nanosecond: nanosecond)
+}
+
+func julianCF(_ year: Int64, _ month: Int64, _ day: Int64,
+              _ isPositiveLeapSecond: Duration,
+              hour: Int64 = 0, minute: Int64 = 0, second: Int64 = 0, nanosecond: Int64 = 0) -> CFAbsoluteDate {
     let (group, groupRemainder) = floatdiv(year, 4)
     
     precondition(month <= 12)
     let months: [Int64] = [0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31]
     let monthDays: Int64 = months[0 ..< Int(month)].reduce(0, +)
     
-    let date: Int64 = (group * 1461 + groupRemainder * 365 + monthDays + (day - 1))
+    let days: Int64 = 86400 * (group * 1461 + groupRemainder * 365 + monthDays + (day - 1))
     let time: Int64 = 3600 * hour + 60 * minute + second
     
-    return AbsoluteDate(secondsSinceReferenceDate: Int64(one_day) * date + time, nanoseconds: nanosecond) + julianEraStart
+    return julianCFStart +! .seconds(days) +! .seconds(time) +! .nanoseconds(nanosecond) ?! isPositiveLeapSecond
 }
 
-func getJulianDateComponents(date: AbsoluteDate) -> DateComponents {
-    if date.isCurrentlyPositiveLeapSecond() {
-        var result = getGregorianDateComponents(date: date - .seconds(1))
-        result.second! += 1
-        return result
+func getJulianDateComponents(_ date: any AbsoluteDateProtocol) -> DateComponents {
+    if let absoluteCF = date as? CFAbsoluteDate {
+        guard absoluteCF.isPositiveLeapSecond == .zero else {
+            let newDate = absoluteCF - .seconds(1)
+            var components = getGregorianDateComponents(newDate)
+            components.second! += 1
+            return components
+        }
     }
     
-    // Seconds since March 1, 1 in Julian calendar
-    let (_day, julian) = getIntervalRemainder(interval: interval(date: date, absoluteTime: julianEraStart + .seconds(365 * 86400)))
-    var (group, day) = floatdiv(_day, 1461)
+    var days: Int64, time: Duration
+    
+    switch date {
+    case let absoluteCF as CFAbsoluteDate:
+        let epoch: CFAbsoluteDuration = julianCFStart +!? .seconds(365 * 86400)
+        (days, time) = (absoluteCF -! epoch) /!? .seconds(86400)
+    case let absoluteTAI as TAIAbsoluteDate:
+        let epoch: TAIAbsoluteDuration = julianTAIStart +? .seconds(365 * 86400)
+        (days, time) = (absoluteTAI - epoch) /? .seconds(86400)
+    default:
+        preconditionFailure()
+    }
+    
+    return getJulianDateComponents(days: days, time: time)
+}
 
-    let (seconds, attoseconds) = julian.timeComponents
+private func getJulianDateComponents(days: Int64, time: CFAbsoluteDuration) -> DateComponents {
+    var (group, day) = floatdiv(days, 1461)
+
+    let (seconds, attoseconds) = time.timeComponents
     let result = multiplediv(seconds, [3600, 60, 1])
     let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
     

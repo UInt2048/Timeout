@@ -6,10 +6,35 @@
 //
 
 import Foundation
-typealias CalendarTuple = (weekday: String, day: String, month: String, time: String)
 
-func getCalendarTuple(date: AbsoluteDate, identifier: Calendar.Identifier) -> CalendarTuple {
-    let components = getComponents(time: date, componentsSource: .earth, identifier: identifier)
+struct CalendarTuple: CustomStringConvertible {
+    let weekday: String
+    let day: String
+    let month: String
+    let time: String
+    
+    init(_ weekday: String, _ day: String, _ month: String, _ time: String) {
+        self.weekday = weekday
+        self.day = day
+        self.month = month
+        self.time = time
+    }
+    
+    func toString(hideMidnight: Bool = false) -> String {
+        var ret = "\(self.weekday), \(self.day) \(self.month)"
+        if !hideMidnight || self.time != timeFormatter(hour: 0, minute: 0, second: 0, nanosecond: 0) {
+            ret += " @ \(roundedTimeFormatter(string: self.time, digits: 6))"
+        }
+        return ret
+    }
+    
+    var description: String {
+        toString(hideMidnight: false)
+    }
+}
+
+func getCalendarTuple(date: any AbsoluteDateProtocol, identifier: Calendar.Identifier) -> CalendarTuple {
+    let components = getComponents(date, componentsSource: .earth, identifier: identifier)
     let mandatory = tupleMandatoryFormat(components: components)
     
     let calendar = getUTCCalendar(identifier: identifier)
@@ -30,19 +55,19 @@ func getCalendarTuple(date: AbsoluteDate, identifier: Calendar.Identifier) -> Ca
         }
     }
     
-    return (mandatory.weekday,
-            String(format: "%02d", components.day ?? 0),
-            "\(month) [\(monthNumber)], \(components.year ?? 0) \(era)",
-            mandatory.time)
+    return CalendarTuple(mandatory.weekday,
+                         String(format: "%02d", components.day ?? 0),
+                         "\(month) [\(monthNumber)], \(components.year ?? 0) \(era)",
+                         mandatory.time)
 }
 
-func getJulianTuple(date: AbsoluteDate) -> CalendarTuple {
+func getJulianTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
     let monthNames: [String] = ["Martius", "Aprilis", "Maius",
                                 "Iunius", "Quintilis", "Sextilis",
                                 "September", "October", "November",
                                 "December", "Ianuarius", "Februarius"]
     
-    let components = getJulianDateComponents(date: date)
+    let components = getJulianDateComponents(date)
     let mandatory = tupleMandatoryFormat(components: components, identifier: "julian", componentsSource: .earth)
     
     enum MonthType: Int {
@@ -97,49 +122,49 @@ func getJulianTuple(date: AbsoluteDate) -> CalendarTuple {
         }
     }
     
-    return (mandatory.weekday,
-            "\(dayString) [\(String(format: "%02d", day))]",
-            "\(monthNames[components.month! - 1]) [\(components.month!)], \(components.year!) \(components.era! == 0 ? "BC" : "AD")",
-            mandatory.time)
+    return CalendarTuple(mandatory.weekday,
+                         "\(dayString) [\(String(format: "%02d", day))]",
+                         "\(monthNames[components.month! - 1]) [\(components.month!)], \(components.year!) \(components.era! == 0 ? "BC" : "AD")",
+                         mandatory.time)
 }
 
-func getMayanTuple(date: AbsoluteDate) -> CalendarTuple {
-    let mandatory = tupleMandatoryFormat(components: getComponents(time: date, componentsSource: .earth))
+func getMayanTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
+    let mandatory = tupleMandatoryFormat(components: getComponents(date, componentsSource: .earth))
     
     // Seconds since August 11, -3113 in Gregorian calendar
-    let (mayan, _) = interval(date: date, absoluteTime: .seconds(-161363059200)).timeComponents
+    let mayan: Duration = date as! CFAbsoluteDate -!? .seconds(-161363059200)
     let days: [Int64] = [2880000, 144000, 7200, 360, 20, 1]
-    let divisors: [Int64] = days.map { $0 * Int64(one_day) }
-    let components = multiplediv(mayan, divisors)
+    let divisors: [Int64] = days.map { $0 * Int64(86400) }
+    let components = multiplediv(mayan.timeComponents.seconds, divisors)
     let out = components[0...(divisors.count - 1)]
         .map{ String(format: "%02d", Int($0)) }
     
-    return (mandatory.weekday,
-            out[out.count - 1],
-            String(out[0..<(out.count - 1)].joined(separator: ".")),
-            mandatory.time)
+    return CalendarTuple(mandatory.weekday,
+                         out[out.count - 1],
+                         String(out[0..<(out.count - 1)].joined(separator: ".")),
+                         mandatory.time)
 }
 
-func getBabylonTuple(date: AbsoluteDate) -> CalendarTuple {
-    let mandatory = tupleMandatoryFormat(components: getComponents(time: date, componentsSource: .earth))
-    let convDate = babylonTupleInternal(date)
-    return (mandatory.weekday,
-            String(format: "%02d", convDate.0),
-            "\(convDate.2) [\(convDate.1)], \(convDate.5) SE",
-            mandatory.time)
+func getBabylonTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
+    let mandatory = tupleMandatoryFormat(components: getComponents(date, componentsSource: .earth))
+    let convDate = babylonTupleInternal(date as! CFAbsoluteDate)
+    return CalendarTuple(mandatory.weekday,
+                         String(format: "%02d", convDate.0),
+                         "\(convDate.2) [\(convDate.1)], \(convDate.5) SE",
+                         mandatory.time)
 }
 
-func getSumerianTuple(date: AbsoluteDate) -> CalendarTuple {
-    let mandatory = tupleMandatoryFormat(components: getComponents(time: date, componentsSource: .earth))
-    let convDate = babylonTupleInternal(date)
-    return (mandatory.weekday,
-            String(format: "%02d", convDate.0),
-            "\(convDate.3) [\(convDate.1)], \(convDate.4) AN",
-            mandatory.time)
+func getSumerianTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
+    let mandatory = tupleMandatoryFormat(components: getComponents(date, componentsSource: .earth))
+    let convDate = babylonTupleInternal(date as! CFAbsoluteDate)
+    return CalendarTuple(mandatory.weekday,
+                         String(format: "%02d", convDate.0),
+                         "\(convDate.3) [\(convDate.1)], \(convDate.4) AN",
+                         mandatory.time)
 }
 
-func getBahaiTuple(date: AbsoluteDate) -> CalendarTuple {
-    let mandatory = tupleMandatoryFormat(components: getComponents(time: date, componentsSource: .earth))
+func getBahaiTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
+    let mandatory = tupleMandatoryFormat(components: getComponents(date, componentsSource: .earth))
     
     let year = date.getGregorianYear()
     let dayOfYear = date.getDayOfGregorianYear()
@@ -176,34 +201,27 @@ func getBahaiTuple(date: AbsoluteDate) -> CalendarTuple {
         }
     }
     
-    return (mandatory.weekday,
-            String(format: "%02d", bahaiDay),
-            "\(month[bahaiMonth]) [\(bahaiMonth + 1)], \(bahaiYear - 1843) BE",
-            mandatory.time)
+    return CalendarTuple(mandatory.weekday,
+                         String(format: "%02d", bahaiDay),
+                         "\(month[bahaiMonth]) [\(bahaiMonth + 1)], \(bahaiYear - 1843) BE",
+                         mandatory.time)
 }
 
-func getMarsSecondsTuple(date: AbsoluteDate) -> CalendarTuple {
+func getMarsSecondsTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
     let components = getMarsSecondsDateComponents(date: date)
     let mandatory = tupleMandatoryFormat(components: components, componentsSource: .marsSeconds)
-    return (mandatory.weekday,
-            format(value: components.day!),
-            "Airy Mean Time",
-            mandatory.time)
+    return CalendarTuple(mandatory.weekday,
+                         format(value: components.day!),
+                         "Airy Mean Time",
+                         mandatory.time)
 }
 
-func getMarsTuple(date: AbsoluteDate) -> CalendarTuple {
+func getMarsTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
     let components = getMarsDateComponents(date: date)
     let mandatory = tupleMandatoryFormat(components: components, componentsSource: .mars)
-    return (mandatory.weekday,
-            format(value: components.day!),
-            "Airy Mean Time",
-            mandatory.time)
+    return CalendarTuple(mandatory.weekday,
+                         format(value: components.day!),
+                         "Airy Mean Time",
+                         mandatory.time)
 }
 
-func calendarTupleString(_ tuple: CalendarTuple, hideMidnight: Bool = false) -> String {
-    var ret = "\(tuple.weekday), \(tuple.day) \(tuple.month)"
-    if !hideMidnight || tuple.time != timeFormatter(hour: 0, minute: 0, second: 0, nanosecond: 0) {
-        ret += " @ \(roundedTimeFormatter(string: tuple.time, digits: 6))"
-    }
-    return ret
-}

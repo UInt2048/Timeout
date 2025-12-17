@@ -3,274 +3,158 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		48030C2F2ED23C86007A7561 /* DateAlgorithms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */; };
-		48030C312ED25893007A7561 /* DateBabylon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48030C302ED2588A007A7561 /* DateBabylon.swift */; };
-		48A87D272EDDBB8D005BC8A4 /* tz.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D252EDDBB8C005BC8A4 /* tz.cpp */; };
-		48A87D282EDDBB8D005BC8A4 /* LeapSecond.mm in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D242EDDBB8C005BC8A4 /* LeapSecond.mm */; };
-		48A87D292EDDBB8D005BC8A4 /* ios.mm in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D222EDDBB8C005BC8A4 /* ios.mm */; };
-		48A87D2E2EDDBBB9005BC8A4 /* dut1.csv in Resources */ = {isa = PBXBuildFile; fileRef = 48A87D2A2EDDBBB9005BC8A4 /* dut1.csv */; };
-		48A87D302EDDCCB8005BC8A4 /* DeltaT.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A87D2F2EDDCCB0005BC8A4 /* DeltaT.swift */; };
-		48A87D332EDDCD66005BC8A4 /* SwiftCSV in Frameworks */ = {isa = PBXBuildFile; productRef = 48A87D322EDDCD66005BC8A4 /* SwiftCSV */; };
-		48B8DB602ED9F3C700C27814 /* CalendarTuple.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB5F2ED9F3C100C27814 /* CalendarTuple.swift */; };
-		48B8DB622ED9F55C00C27814 /* DateMars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB612ED9F55800C27814 /* DateMars.swift */; };
-		48B8DB642ED9F5A100C27814 /* DateJulian.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB632ED9F59E00C27814 /* DateJulian.swift */; };
-		48B8DB662ED9F5A900C27814 /* DateBahai.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB652ED9F5A400C27814 /* DateBahai.swift */; };
-		48B8DB682EDB315D00C27814 /* DateGregorian.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8DB672EDB315800C27814 /* DateGregorian.swift */; };
-		48C078A72ED343350026D484 /* MainViewHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C078A62ED3432F0026D484 /* MainViewHelpers.swift */; };
-		48C078A92ED358330026D484 /* Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C078A82ED3582F0026D484 /* Extensions.swift */; };
-		48C8D4AF2EDBACAC00BB261F /* DurationPolyfill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C8D4AE2EDBACA800BB261F /* DurationPolyfill.swift */; };
-		48C8D4B22EDBB09100BB261F /* UInt128 in Frameworks */ = {isa = PBXBuildFile; productRef = 48C8D4B12EDBB09100BB261F /* UInt128 */; };
-		48C8D4B62EDBB5C300BB261F /* AbsoluteDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C8D4B52EDBB5B700BB261F /* AbsoluteDate.swift */; };
-		48E49AE02ECD21EC0055236B /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48E49ADF2ECD21EB0055236B /* MainView.swift */; };
-		D9CB0A5129988D9400B7D3F0 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CB0A5029988D9400B7D3F0 /* Main.swift */; };
-		D9CB0A5529988D9700B7D3F0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D9CB0A5429988D9700B7D3F0 /* Assets.xcassets */; };
-		D9CB0A5929988D9700B7D3F0 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D9CB0A5829988D9700B7D3F0 /* Preview Assets.xcassets */; };
-		D9CB0A6029988DDD00B7D3F0 /* AnalogClockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9CB0A5F29988DDD00B7D3F0 /* AnalogClockView.swift */; };
+		481819FC2EF010790000ACF6 /* SwiftCSV in Frameworks */ = {isa = PBXBuildFile; productRef = 481819FB2EF010790000ACF6 /* SwiftCSV */; };
+		48181A062EF011830000ACF6 /* UInt128 in Frameworks */ = {isa = PBXBuildFile; productRef = 48181A052EF011830000ACF6 /* UInt128 */; };
+		48181A092EF01C3D0000ACF6 /* TZDB in Frameworks */ = {isa = PBXBuildFile; productRef = 48181A082EF01C3D0000ACF6 /* TZDB */; };
+		4896E4042EF02D3500FA67AD /* TZDB in Frameworks */ = {isa = PBXBuildFile; productRef = 4896E4032EF02D3500FA67AD /* TZDB */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateAlgorithms.swift; sourceTree = "<group>"; };
-		48030C302ED2588A007A7561 /* DateBabylon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateBabylon.swift; sourceTree = "<group>"; };
-		48030C322ED27FEE007A7561 /* DateBabylon.ts */ = {isa = PBXFileReference; explicitFileType = sourcecode.typescript; path = DateBabylon.ts; sourceTree = "<group>"; };
-		48A87D182EDD251B005BC8A4 /* Timeout-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Timeout-Bridging-Header.h"; sourceTree = "<group>"; };
-		48A87D1D2EDDBB8C005BC8A4 /* date.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = date.h; sourceTree = "<group>"; };
-		48A87D1E2EDDBB8C005BC8A4 /* ios.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ios.h; sourceTree = "<group>"; };
-		48A87D1F2EDDBB8C005BC8A4 /* tz.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tz.h; sourceTree = "<group>"; };
-		48A87D202EDDBB8C005BC8A4 /* tz_private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tz_private.h; sourceTree = "<group>"; };
-		48A87D222EDDBB8C005BC8A4 /* ios.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ios.mm; sourceTree = "<group>"; };
-		48A87D232EDDBB8C005BC8A4 /* LeapSecond.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LeapSecond.h; sourceTree = "<group>"; };
-		48A87D242EDDBB8C005BC8A4 /* LeapSecond.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = LeapSecond.mm; sourceTree = "<group>"; };
-		48A87D252EDDBB8C005BC8A4 /* tz.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = tz.cpp; sourceTree = "<group>"; };
-		48A87D2A2EDDBBB9005BC8A4 /* dut1.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = dut1.csv; sourceTree = "<group>"; };
-		48A87D2B2EDDBBB9005BC8A4 /* FetchIERS.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = FetchIERS.py; sourceTree = "<group>"; };
-		48A87D2F2EDDCCB0005BC8A4 /* DeltaT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeltaT.swift; sourceTree = "<group>"; };
-		48B8DB5F2ED9F3C100C27814 /* CalendarTuple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarTuple.swift; sourceTree = "<group>"; };
-		48B8DB612ED9F55800C27814 /* DateMars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateMars.swift; sourceTree = "<group>"; };
-		48B8DB632ED9F59E00C27814 /* DateJulian.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateJulian.swift; sourceTree = "<group>"; };
-		48B8DB652ED9F5A400C27814 /* DateBahai.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateBahai.swift; sourceTree = "<group>"; };
-		48B8DB672EDB315800C27814 /* DateGregorian.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateGregorian.swift; sourceTree = "<group>"; };
-		48C078A62ED3432F0026D484 /* MainViewHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewHelpers.swift; sourceTree = "<group>"; };
-		48C078A82ED3582F0026D484 /* Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Extensions.swift; sourceTree = "<group>"; };
-		48C8D4AE2EDBACA800BB261F /* DurationPolyfill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationPolyfill.swift; sourceTree = "<group>"; };
-		48C8D4B52EDBB5B700BB261F /* AbsoluteDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AbsoluteDate.swift; sourceTree = "<group>"; };
-		48E49ADF2ECD21EB0055236B /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
-		D9CB0A4D29988D9400B7D3F0 /* Timeout.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Timeout.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		D9CB0A5029988D9400B7D3F0 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
-		D9CB0A5429988D9700B7D3F0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		D9CB0A5629988D9700B7D3F0 /* Timeout.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Timeout.entitlements; sourceTree = "<group>"; };
-		D9CB0A5829988D9700B7D3F0 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		D9CB0A5F29988DDD00B7D3F0 /* AnalogClockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalogClockView.swift; sourceTree = "<group>"; };
+		481819EC2EF0103C0000ACF6 /* Timeout.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Timeout.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		481819FD2EF010870000ACF6 /* Timeout.playground */ = {isa = PBXFileReference; lastKnownFileType = file.playground; path = Timeout.playground; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.swift; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		481819EE2EF0103C0000ACF6 /* Timeout */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Timeout;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
-		D9CB0A4A29988D9400B7D3F0 /* Frameworks */ = {
+		481819E92EF0103C0000ACF6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				48C8D4B22EDBB09100BB261F /* UInt128 in Frameworks */,
-				48A87D332EDDCD66005BC8A4 /* SwiftCSV in Frameworks */,
+				4896E4042EF02D3500FA67AD /* TZDB in Frameworks */,
+				48181A062EF011830000ACF6 /* UInt128 in Frameworks */,
+				481819FC2EF010790000ACF6 /* SwiftCSV in Frameworks */,
+				48181A092EF01C3D0000ACF6 /* TZDB in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		48A87D212EDDBB8C005BC8A4 /* date */ = {
+		481819E32EF0103C0000ACF6 = {
 			isa = PBXGroup;
 			children = (
-				48A87D1D2EDDBB8C005BC8A4 /* date.h */,
-				48A87D1E2EDDBB8C005BC8A4 /* ios.h */,
-				48A87D1F2EDDBB8C005BC8A4 /* tz.h */,
-				48A87D202EDDBB8C005BC8A4 /* tz_private.h */,
-			);
-			path = date;
-			sourceTree = "<group>";
-		};
-		48A87D262EDDBB8C005BC8A4 /* tzdata */ = {
-			isa = PBXGroup;
-			children = (
-				48A87D212EDDBB8C005BC8A4 /* date */,
-				48A87D222EDDBB8C005BC8A4 /* ios.mm */,
-				48A87D252EDDBB8C005BC8A4 /* tz.cpp */,
-			);
-			path = tzdata;
-			sourceTree = "<group>";
-		};
-		48A87D2C2EDDBBB9005BC8A4 /* iers */ = {
-			isa = PBXGroup;
-			children = (
-				48A87D2A2EDDBBB9005BC8A4 /* dut1.csv */,
-				48A87D2B2EDDBBB9005BC8A4 /* FetchIERS.py */,
-			);
-			path = iers;
-			sourceTree = "<group>";
-		};
-		D9CB0A4429988D9400B7D3F0 = {
-			isa = PBXGroup;
-			children = (
-				D9CB0A4F29988D9400B7D3F0 /* Timeout */,
-				D9CB0A4E29988D9400B7D3F0 /* Products */,
+				481819FD2EF010870000ACF6 /* Timeout.playground */,
+				481819EE2EF0103C0000ACF6 /* Timeout */,
+				481819ED2EF0103C0000ACF6 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		D9CB0A4E29988D9400B7D3F0 /* Products */ = {
+		481819ED2EF0103C0000ACF6 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				D9CB0A4D29988D9400B7D3F0 /* Timeout.app */,
+				481819EC2EF0103C0000ACF6 /* Timeout.app */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		D9CB0A4F29988D9400B7D3F0 /* Timeout */ = {
-			isa = PBXGroup;
-			children = (
-				48A87D232EDDBB8C005BC8A4 /* LeapSecond.h */,
-				48A87D242EDDBB8C005BC8A4 /* LeapSecond.mm */,
-				48A87D182EDD251B005BC8A4 /* Timeout-Bridging-Header.h */,
-				48A87D2F2EDDCCB0005BC8A4 /* DeltaT.swift */,
-				48C8D4B52EDBB5B700BB261F /* AbsoluteDate.swift */,
-				48B8DB672EDB315800C27814 /* DateGregorian.swift */,
-				D9CB0A5F29988DDD00B7D3F0 /* AnalogClockView.swift */,
-				48B8DB5F2ED9F3C100C27814 /* CalendarTuple.swift */,
-				48030C2E2ED23C7F007A7561 /* DateAlgorithms.swift */,
-				48030C302ED2588A007A7561 /* DateBabylon.swift */,
-				48B8DB652ED9F5A400C27814 /* DateBahai.swift */,
-				48B8DB632ED9F59E00C27814 /* DateJulian.swift */,
-				48B8DB612ED9F55800C27814 /* DateMars.swift */,
-				48C8D4AE2EDBACA800BB261F /* DurationPolyfill.swift */,
-				48C078A82ED3582F0026D484 /* Extensions.swift */,
-				D9CB0A5029988D9400B7D3F0 /* Main.swift */,
-				48E49ADF2ECD21EB0055236B /* MainView.swift */,
-				48C078A62ED3432F0026D484 /* MainViewHelpers.swift */,
-				48A87D2C2EDDBBB9005BC8A4 /* iers */,
-				48A87D262EDDBB8C005BC8A4 /* tzdata */,
-				48030C322ED27FEE007A7561 /* DateBabylon.ts */,
-				D9CB0A5429988D9700B7D3F0 /* Assets.xcassets */,
-				D9CB0A5629988D9700B7D3F0 /* Timeout.entitlements */,
-				D9CB0A5729988D9700B7D3F0 /* Preview Content */,
-			);
-			path = Timeout;
-			sourceTree = "<group>";
-		};
-		D9CB0A5729988D9700B7D3F0 /* Preview Content */ = {
-			isa = PBXGroup;
-			children = (
-				D9CB0A5829988D9700B7D3F0 /* Preview Assets.xcassets */,
-			);
-			path = "Preview Content";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		D9CB0A4C29988D9400B7D3F0 /* Timeout */ = {
+		481819EB2EF0103C0000ACF6 /* Timeout */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = D9CB0A5C29988D9700B7D3F0 /* Build configuration list for PBXNativeTarget "Timeout" */;
+			buildConfigurationList = 481819F72EF0103E0000ACF6 /* Build configuration list for PBXNativeTarget "Timeout" */;
 			buildPhases = (
-				D9CB0A4929988D9400B7D3F0 /* Sources */,
-				D9CB0A4A29988D9400B7D3F0 /* Frameworks */,
-				D9CB0A4B29988D9400B7D3F0 /* Resources */,
+				481819E82EF0103C0000ACF6 /* Sources */,
+				481819E92EF0103C0000ACF6 /* Frameworks */,
+				481819EA2EF0103C0000ACF6 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
+			fileSystemSynchronizedGroups = (
+				481819EE2EF0103C0000ACF6 /* Timeout */,
+			);
 			name = Timeout;
-			productName = AnalogClock;
-			productReference = D9CB0A4D29988D9400B7D3F0 /* Timeout.app */;
+			packageProductDependencies = (
+				481819FB2EF010790000ACF6 /* SwiftCSV */,
+				48181A052EF011830000ACF6 /* UInt128 */,
+				48181A082EF01C3D0000ACF6 /* TZDB */,
+				4896E4032EF02D3500FA67AD /* TZDB */,
+			);
+			productName = MyPlayground;
+			productReference = 481819EC2EF0103C0000ACF6 /* Timeout.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		D9CB0A4529988D9400B7D3F0 /* Project object */ = {
+		481819E42EF0103C0000ACF6 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1420;
+				LastSwiftUpdateCheck = 2600;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
-					D9CB0A4C29988D9400B7D3F0 = {
-						CreatedOnToolsVersion = 14.2;
-						LastSwiftMigration = 2600;
+					481819EB2EF0103C0000ACF6 = {
+						CreatedOnToolsVersion = 26.0;
 					};
 				};
 			};
-			buildConfigurationList = D9CB0A4829988D9400B7D3F0 /* Build configuration list for PBXProject "Timeout" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = 481819E72EF0103C0000ACF6 /* Build configuration list for PBXProject "Timeout" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = D9CB0A4429988D9400B7D3F0;
+			mainGroup = 481819E32EF0103C0000ACF6;
+			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				48C8D4B02EDBB09100BB261F /* XCRemoteSwiftPackageReference "UInt128" */,
-				48A87D312EDDCD66005BC8A4 /* XCRemoteSwiftPackageReference "SwiftCSV" */,
+				481819FA2EF010790000ACF6 /* XCRemoteSwiftPackageReference "SwiftCSV" */,
+				48181A042EF011830000ACF6 /* XCRemoteSwiftPackageReference "UInt128" */,
+				4896E4022EF02D3500FA67AD /* XCRemoteSwiftPackageReference "TZDB" */,
 			);
-			productRefGroup = D9CB0A4E29988D9400B7D3F0 /* Products */;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 481819ED2EF0103C0000ACF6 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				D9CB0A4C29988D9400B7D3F0 /* Timeout */,
+				481819EB2EF0103C0000ACF6 /* Timeout */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		D9CB0A4B29988D9400B7D3F0 /* Resources */ = {
+		481819EA2EF0103C0000ACF6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				48A87D2E2EDDBBB9005BC8A4 /* dut1.csv in Resources */,
-				D9CB0A5929988D9700B7D3F0 /* Preview Assets.xcassets in Resources */,
-				D9CB0A5529988D9700B7D3F0 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		D9CB0A4929988D9400B7D3F0 /* Sources */ = {
+		481819E82EF0103C0000ACF6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D9CB0A6029988DDD00B7D3F0 /* AnalogClockView.swift in Sources */,
-				48B8DB622ED9F55C00C27814 /* DateMars.swift in Sources */,
-				48C8D4B62EDBB5C300BB261F /* AbsoluteDate.swift in Sources */,
-				48E49AE02ECD21EC0055236B /* MainView.swift in Sources */,
-				48B8DB602ED9F3C700C27814 /* CalendarTuple.swift in Sources */,
-				48A87D302EDDCCB8005BC8A4 /* DeltaT.swift in Sources */,
-				48B8DB642ED9F5A100C27814 /* DateJulian.swift in Sources */,
-				48030C312ED25893007A7561 /* DateBabylon.swift in Sources */,
-				48B8DB662ED9F5A900C27814 /* DateBahai.swift in Sources */,
-				48030C2F2ED23C86007A7561 /* DateAlgorithms.swift in Sources */,
-				48C8D4AF2EDBACAC00BB261F /* DurationPolyfill.swift in Sources */,
-				48A87D272EDDBB8D005BC8A4 /* tz.cpp in Sources */,
-				48A87D282EDDBB8D005BC8A4 /* LeapSecond.mm in Sources */,
-				48A87D292EDDBB8D005BC8A4 /* ios.mm in Sources */,
-				D9CB0A5129988D9400B7D3F0 /* Main.swift in Sources */,
-				48C078A72ED343350026D484 /* MainViewHelpers.swift in Sources */,
-				48B8DB682EDB315D00C27814 /* DateGregorian.swift in Sources */,
-				48C078A92ED358330026D484 /* Extensions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		D9CB0A5A29988D9700B7D3F0 /* Debug */ = {
+		481819F52EF0103E0000ACF6 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
@@ -297,13 +181,12 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = SJ87WGCZM7;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -317,31 +200,23 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				OTHER_CFLAGS = (
-					"-DHAS_REMOTE_API=0",
-					"-DUSE_SHELL_API",
-					"-DAUTO_DOWNLOAD=0",
-					"-DUSE_OS_TZDB=1",
-				);
-				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CFLAGS)";
-				OTHER_LDFLAGS = "-lz";
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/$(PROJECT_NAME)/$(SWIFT_MODULE_NAME)-Bridging-Header.h";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
-		D9CB0A5B29988D9700B7D3F0 /* Release */ = {
+		481819F62EF0103E0000ACF6 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
@@ -368,13 +243,12 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = SJ87WGCZM7;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
@@ -382,38 +256,27 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				OTHER_CFLAGS = (
-					"-DHAS_REMOTE_API=0",
-					"-DUSE_SHELL_API",
-					"-DAUTO_DOWNLOAD=0",
-					"-DUSE_OS_TZDB=1",
-				);
-				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CFLAGS)";
-				OTHER_LDFLAGS = "-lz";
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/$(PROJECT_NAME)/$(SWIFT_MODULE_NAME)-Bridging-Header.h";
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
 			};
 			name = Release;
 		};
-		D9CB0A5D29988D9700B7D3F0 /* Debug */ = {
+		481819F82EF0103E0000ACF6 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Timeout/Timeout.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_ASSET_PATHS = "\"Timeout/Preview Content\"";
+				DEVELOPMENT_TEAM = SJ87WGCZM7;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Timeout;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -431,11 +294,15 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.uint2048.Timeout;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx xros xrsimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,3,7";
 				TVOS_DEPLOYMENT_TARGET = 14.0;
@@ -443,21 +310,20 @@
 			};
 			name = Debug;
 		};
-		D9CB0A5E29988D9700B7D3F0 /* Release */ = {
+		481819F92EF0103E0000ACF6 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Timeout/Timeout.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_ASSET_PATHS = "\"Timeout/Preview Content\"";
+				DEVELOPMENT_TEAM = SJ87WGCZM7;
 				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Timeout;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -475,10 +341,15 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.uint2048.Timeout;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator iphoneos iphonesimulator macosx xros xrsimulator";
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,3,7";
 				TVOS_DEPLOYMENT_TARGET = 14.0;
@@ -489,20 +360,20 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		D9CB0A4829988D9400B7D3F0 /* Build configuration list for PBXProject "Timeout" */ = {
+		481819E72EF0103C0000ACF6 /* Build configuration list for PBXProject "Timeout" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				D9CB0A5A29988D9700B7D3F0 /* Debug */,
-				D9CB0A5B29988D9700B7D3F0 /* Release */,
+				481819F52EF0103E0000ACF6 /* Debug */,
+				481819F62EF0103E0000ACF6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		D9CB0A5C29988D9700B7D3F0 /* Build configuration list for PBXNativeTarget "Timeout" */ = {
+		481819F72EF0103E0000ACF6 /* Build configuration list for PBXNativeTarget "Timeout" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				D9CB0A5D29988D9700B7D3F0 /* Debug */,
-				D9CB0A5E29988D9700B7D3F0 /* Release */,
+				481819F82EF0103E0000ACF6 /* Debug */,
+				481819F92EF0103E0000ACF6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -510,7 +381,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		48A87D312EDDCD66005BC8A4 /* XCRemoteSwiftPackageReference "SwiftCSV" */ = {
+		481819FA2EF010790000ACF6 /* XCRemoteSwiftPackageReference "SwiftCSV" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/swiftcsv/SwiftCSV";
 			requirement = {
@@ -518,7 +389,7 @@
 				minimumVersion = 0.10.0;
 			};
 		};
-		48C8D4B02EDBB09100BB261F /* XCRemoteSwiftPackageReference "UInt128" */ = {
+		48181A042EF011830000ACF6 /* XCRemoteSwiftPackageReference "UInt128" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/mgriebling/UInt128";
 			requirement = {
@@ -526,20 +397,37 @@
 				minimumVersion = 3.1.3;
 			};
 		};
+		4896E4022EF02D3500FA67AD /* XCRemoteSwiftPackageReference "TZDB" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/UInt2048/TZDB";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		48A87D322EDDCD66005BC8A4 /* SwiftCSV */ = {
+		481819FB2EF010790000ACF6 /* SwiftCSV */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 48A87D312EDDCD66005BC8A4 /* XCRemoteSwiftPackageReference "SwiftCSV" */;
+			package = 481819FA2EF010790000ACF6 /* XCRemoteSwiftPackageReference "SwiftCSV" */;
 			productName = SwiftCSV;
 		};
-		48C8D4B12EDBB09100BB261F /* UInt128 */ = {
+		48181A052EF011830000ACF6 /* UInt128 */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 48C8D4B02EDBB09100BB261F /* XCRemoteSwiftPackageReference "UInt128" */;
+			package = 48181A042EF011830000ACF6 /* XCRemoteSwiftPackageReference "UInt128" */;
 			productName = UInt128;
+		};
+		48181A082EF01C3D0000ACF6 /* TZDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TZDB;
+		};
+		4896E4032EF02D3500FA67AD /* TZDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4896E4022EF02D3500FA67AD /* XCRemoteSwiftPackageReference "TZDB" */;
+			productName = TZDB;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = D9CB0A4529988D9400B7D3F0 /* Project object */;
+	rootObject = 481819E42EF0103C0000ACF6 /* Project object */;
 }

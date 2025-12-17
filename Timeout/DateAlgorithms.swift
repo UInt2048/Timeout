@@ -1,6 +1,6 @@
 //
 //  DateAlgorithms.swift
-//  AnalogClock
+//  Timeout
 //
 //  Created by Matthew Benedict on 2025/11/23.
 //
@@ -69,7 +69,7 @@ func format(value: any Numeric, digits: Int = 0, supress: Bool = false) -> Strin
     getFormatter(digits: digits, supress: supress).string(for: value)!
 }
 
-func formatDate(formatter: DateFormatter, date: AbsoluteDate, args: [String]) -> [String] {
+func formatDate(formatter: DateFormatter, date: CFAbsoluteDate, args: [String]) -> [String] {
     args.map {
         formatter.dateFormat = $0
         return formatter.string(from: date.closestDate)
@@ -112,54 +112,95 @@ func tupleMandatoryFormat(components: DateComponents, identifier: Any? = nil, co
 }
 
 func getUTCCalendar(identifier: Calendar.Identifier? = nil) -> Calendar {
-    var calendar = Calendar(identifier: .iso8601) //Calendar.current
-    if let identifier = identifier {
-        calendar = Calendar(identifier: identifier)
-    }
+    var calendar = Calendar(identifier: identifier ?? .iso8601) //Calendar.current
     calendar.timeZone = TimeZone.GMT
     calendar.locale = Locale.autoupdatingCurrent
     return calendar
 }
 
-func uptime(reference: AbsoluteDate) -> Duration {
+func getTAICalendar(absoluteTAI: any AbsoluteDateProtocol, identifier: Calendar.Identifier? = nil) -> Calendar {
+    var calendar = Calendar(identifier: identifier ?? .iso8601) //Calendar.current
+    calendar.timeZone = TimeZone.TAI(date: absoluteTAI)
+    calendar.locale = Locale.autoupdatingCurrent
+    return calendar
+}
+
+func uptime<T: AbsoluteDateProtocol>(reference: T) -> Duration {
     var boottime = timeval()
     var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
     var size = MemoryLayout<timeval>.stride
 
     if (sysctl(&mib, 2, &boottime, &size, nil, 0) != -1 && boottime.tv_sec != 0) {
-        let bootTime: Duration = .seconds(boottime.tv_sec) + .microseconds(boottime.tv_usec)
-        let now = reference.absoluteTime + .seconds(978307200)
-        return now - bootTime
+        let bootTime: POSIXDuration = .seconds(boottime.tv_sec) + .microseconds(boottime.tv_usec)
+        let bootDate = T.posixNonLeap(bootTime)
+        return reference - bootDate
     }
     return .zero
-}
-
-func getIntervalRemainder(interval: Duration) -> (days: Int64, remainder: Duration) {
-    let (seconds, attoseconds) = interval.timeComponents
-    let days = seconds / Int64(one_day)
-    let time = mod(seconds, Int64(one_day))
-
-    return (days, Duration(secondsComponent: time, attosecondsComponent: attoseconds))
 }
 
 func gregorianLeapYear(_ Y: Int) -> Bool {
     mod(Y, 100) == 0 ? mod(Y, 400) == 0 : mod(Y, 4) == 0
 }
 
-func subtractDate(_ a: AbsoluteDate, _ b: AbsoluteDate) -> Duration {
-    a.absoluteTime - b.absoluteTime
+typealias IntervalRemainder = (days: Int64, remainder: Duration)
+
+private func getIntervalRemainder(_ date: any AbsoluteDateProtocol) -> IntervalRemainder {
+    switch date {
+    case let absoluteCF as CFAbsoluteDate:
+        let (days, remainder) = absoluteCF /!? .seconds(86400)
+        return (days, remainder)
+    case let absoluteTAI as TAIAbsoluteDate:
+        let (days, remainder) = absoluteTAI /? .seconds(86400)
+        return (days, remainder)
+    default:
+        preconditionFailure()
+    }
 }
 
-func interval(date: AbsoluteDate, absoluteTime: AbsoluteTime) -> Duration {
-    date.absoluteTime - absoluteTime
+// Epoch is JD 0 (January 1, 4713 BC) at 12:00:00
+func getJDNDuration(_ date: any AbsoluteDateProtocol) -> Duration {
+    switch date {
+    case let absoluteCF as CFAbsoluteDate:
+        return absoluteCF -!? .seconds(-211845067200)
+    case let absoluteTAI as TAIAbsoluteDate:
+        return absoluteTAI -? .seconds(-211845067200)
+    default:
+        preconditionFailure()
+    }
 }
 
-func getJulianDayNumberInterval(date: AbsoluteDate) -> Duration {
-    interval(date: date, absoluteTime: .seconds(-211845067200))
+func getJulianDayNumber(_ date: any AbsoluteDateProtocol) -> IntervalRemainder {
+    switch date {
+    case let absoluteCF as CFAbsoluteDate:
+        return getIntervalRemainder(absoluteCF -! .seconds(-211845067200))
+    case let absoluteTAI as TAIAbsoluteDate:
+        return getIntervalRemainder(absoluteTAI - .seconds(-211845067200))
+    default:
+        preconditionFailure()
+    }
 }
 
-func getJulianDayNumber(date: AbsoluteDate) -> (days: Int64, remainder: Duration) {
-    getIntervalRemainder(interval: getJulianDayNumberInterval(date: date))
+// Epoch is November 17, 1858 at 00:00:00
+func getMJDDuration(_ date: any AbsoluteDateProtocol) -> Duration {
+    switch date {
+    case let absoluteCF as CFAbsoluteDate:
+        return absoluteCF -!? .seconds(-4485024000)
+    case let absoluteTAI as TAIAbsoluteDate:
+        return absoluteTAI -? .seconds(-4485024000)
+    default:
+        preconditionFailure()
+    }
+}
+
+func getModifiedJulianDayNumber(_ date: any AbsoluteDateProtocol) -> IntervalRemainder {
+    switch date {
+    case let absoluteCF as CFAbsoluteDate:
+        return getIntervalRemainder(absoluteCF -! .seconds(-4485024000))
+    case let absoluteTAI as TAIAbsoluteDate:
+        return getIntervalRemainder(absoluteTAI - .seconds(-4485024000))
+    default:
+        preconditionFailure()
+    }
 }
 
 func mod(_ n: Int, _ m: Int) -> Int {
@@ -176,41 +217,48 @@ func setDate(_ year: Int, _ month: Int, _ day: Int, hour: Int, minute: Int = 0, 
     return calendar.date(from: components)!
 }
 
-typealias CalendarGenerator = (AbsoluteDate) -> CalendarTuple
+
+typealias CalendarGenerator = (any AbsoluteDateProtocol) -> CalendarTuple
 
 func calendarGenerator(identifier: Calendar.Identifier) -> CalendarGenerator {
-    { (date: AbsoluteDate) -> CalendarTuple in getCalendarTuple(date: date, identifier: identifier) }
+    { (date: any AbsoluteDateProtocol) -> CalendarTuple in getCalendarTuple(date: date, identifier: identifier) }
 }
 
-func epochString(date: AbsoluteDate, generator: CalendarGenerator) -> String {
+func epochString(date: any AbsoluteDateProtocol, generator: CalendarGenerator) -> String {
     let calendarTuple = generator(date)
     let localTuple = getCalendarTuple(date: date, identifier: .iso8601)
-    return "\(calendarTupleString(calendarTuple, hideMidnight: true)) =\n\(calendarTupleString(localTuple, hideMidnight: true))"
+    return "\(calendarTuple.toString(hideMidnight: true)) =\n\(localTuple.toString(hideMidnight: true))"
 }
 
-func epochAssert(tuple: CalendarTuple, generator: CalendarGenerator, absoluteDate date: AbsoluteDate, absoluteDate2 date2: AbsoluteDate, closestDate close: Date? = nil) {
+func epochAssert<T: AbsoluteDateProtocol>(tuple: CalendarTuple, generator: CalendarGenerator,
+                                          _ date: T, _ date2: T, _ closestDate: Date? = nil) {
     precondition(date == date2)
-    if let closeDate = close {
-        precondition(date.closestDate == closeDate)
+    if let closestDate = closestDate {
+        precondition(date.closestDate == closestDate)
     }
     let generated = generator(date)
-    precondition(generated.weekday == tuple.weekday)
-    precondition(generated.day == tuple.day)
-    precondition(generated.month == tuple.month)
-    precondition(generated.time == tuple.time)
+    precondition(generated.weekday == tuple.weekday, { "\(generated.weekday), \(tuple.weekday)" }())
+    precondition(generated.day == tuple.day, { "\(generated.day), \(tuple.day)" }())
+    precondition(generated.month == tuple.month, { "\(generated.month), \(tuple.month)" }())
+    precondition(generated.time == tuple.time, { "\(generated.time), \(tuple.time)" }())
 }
 
-func epochLabel(reference: AbsoluteDate, absoluteDate date: AbsoluteDate, absoluteDate2 date2: AbsoluteDate, closestDate close: Date? = nil, absoluteTime: AbsoluteTime? = nil) -> String {
+func epochLabel(reference: CFAbsoluteDate,
+                _ date: CFAbsoluteDate,
+                _ date2: CFAbsoluteDate,
+                _ closestDate: Date? = nil,
+                durationCF duration: CFAbsoluteDuration? = nil) -> String {
     precondition(date == date2)
-    if let closeDate = close {
-        precondition(date.closestDate == closeDate)
+    if let closestDate = closestDate {
+        precondition(date.closestDate == closestDate)
     }
-    if let absolute = absoluteTime {
-        precondition(date == AbsoluteDate(absoluteTime: absolute))
+    if let duration = duration {
+        precondition(date.representation == duration)
     }
     let localTuple = getCalendarTuple(date: date, identifier: .iso8601)
-    return "Time \(reference < date ? "to" : "since") \(calendarTupleString(localTuple, hideMidnight: true))"
+    return "Time \(reference < date ? "to" : "since") \(localTuple.toString(hideMidnight: true))"
 }
+
 
 func format(duration: Duration) -> String {
     let (s, a) = duration.components
@@ -225,4 +273,50 @@ func format(duration: Duration) -> String {
         return nanoseconds
     }
     return "\(seconds), \(nanoseconds)"
+}
+
+enum ComponentsSource {
+    case mars
+    case marsSeconds
+    case earth
+    
+    init(identifier: Any? = nil) {
+        switch (identifier as? String) {
+        case "mars":
+            self = .mars
+        case "marsseconds":
+            self = .marsSeconds
+        default:
+            self = .earth
+        }
+    }
+}
+
+func getComponents(_ date: any AbsoluteDateProtocol, componentsSource: ComponentsSource, identifier: Any? = Calendar.Identifier.iso8601) -> DateComponents {
+    var components: DateComponents
+    switch componentsSource {
+    case .mars:
+        return getMarsDateComponents(date: date)
+    case .marsSeconds:
+        return getMarsSecondsDateComponents(date: date)
+    case .earth:
+        let id = identifier as? Calendar.Identifier
+        guard id != .iso8601 else {
+            return getGregorianDateComponents(date)
+        }
+        
+        let calendar = getUTCCalendar(identifier: id)
+        
+        switch date {
+        case let absoluteCF as CFAbsoluteDate:
+            return calendar.dateComponents(in: TimeZone.GMT, from: absoluteCF.closestDate)
+        case let absoluteTAI as TAIAbsoluteDate:
+            components = calendar.dateComponents(in: TimeZone.GMT,
+                                                 from: absoluteTAI.closestDate.addingTimeInterval(DeltaT.global.getDTAI(date: absoluteTAI).nearestTimeInterval))
+            components.timeZone = TimeZone.TAI(date: absoluteTAI)
+            return components
+        default:
+            preconditionFailure()
+        }
+    }
 }

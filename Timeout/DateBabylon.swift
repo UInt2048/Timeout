@@ -1,20 +1,27 @@
+//
+//  DateBabylon.swift
+//  Timeout
+//
+//  Created by Matthew Benedict on 2025/11/23.
+//
+
 // Swift port of DateBabylon.ts
 
 import Foundation
 
-let one_day: TimeInterval = 86400
+fileprivate let one_day: TimeInterval = 86400
 
-fileprivate extension AbsoluteDate {
+fileprivate extension AbsoluteDateProtocol {
     func getGregorianDay() -> Int {
-        getGregorianDateComponents(date: self).day!
+        getGregorianDateComponents(self).day!
     }
     
     func getGregorianMonth() -> Int {
-        getGregorianDateComponents(date: self).month!
+        getGregorianDateComponents(self).month!
     }
 
     func getDays() -> Int64 {
-        self.absoluteTime.components.seconds / 86400
+        self.timeComponents.seconds / 86400
     }
 }
 
@@ -127,12 +134,12 @@ func handleSpecialCasesComputus(_ year: Int) -> Int {
     return (longEpactCondition.intValue + epact19SpecialCase.intValue + epact18SpecialCase.intValue - epact20SpecialCase.intValue)
 }
 
-fileprivate func babylonSpecialAbsoluteDate(_ year: Int, _ month: Int, _ day: Int, offsetDays: Int = 0) -> AbsoluteDate {
-    setGregorianDate(Int64(year), Int64(month), Int64(day), hour: 12) + .seconds(86400 * offsetDays)
+fileprivate func babylonSpecialAbsoluteDate(_ year: Int, _ month: Int, _ day: Int, offsetDays: Int = 0) -> CFAbsoluteDate {
+    gregorianCF(Int64(year), Int64(month), Int64(day), .zero, hour: 0) +! .seconds(86400 * offsetDays)
 }
 
 // Use the computus calculation to determine new moons from the Gregorian calendar
-private func getNewMoonComputusDatesInternal(year: Int, stopEarly: Bool) -> [AbsoluteDate] {
+private func getNewMoonComputusDatesInternal(year: Int, stopEarly: Bool) -> [CFAbsoluteDate] {
     let (epact, special) = getEpactComputus(year)
     let (epactN, _) = getEpactComputus(year + 1)
     let offset = (mod(31 - epact, 30) + (mod(31 - epact, 30) == 0 ? 30 : 0) - 1)
@@ -188,13 +195,13 @@ private func getNewMoonComputusDatesInternal(year: Int, stopEarly: Bool) -> [Abs
     return moons
 }
 
-func getNewMoonComputusDates(_ year: Int) -> [AbsoluteDate] {
+func getNewMoonComputusDates(_ year: Int) -> [CFAbsoluteDate] {
     getNewMoonComputusDatesInternal(year: year, stopEarly: false)
 }
 
 // Return new moons in day of year units
 func getNewMoonComputusDayOfYear(_ year: Int) -> [Int64] {
-    var moons: [AbsoluteDate] = getNewMoonComputusDates(year)
+    var moons: [CFAbsoluteDate] = getNewMoonComputusDates(year)
     
     for i in 1 ..< moons.count - 1 {
         if ((moons[i].getDays() - moons[i - 1].getDays()) == 29 &&
@@ -215,7 +222,7 @@ func getNewMoonComputusDayOfYear(_ year: Int) -> [Int64] {
     return moonDays
 }
 
-func babylonTupleInternal(_ date: AbsoluteDate) -> (Int, Int, String, String, Int, Int) {
+func babylonTupleInternal(_ date: CFAbsoluteDate) -> (Int, Int, String, String, Int, Int) {
     var year = date.getGregorianYear()
 
     let today = date.getDays()

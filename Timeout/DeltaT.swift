@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import SwiftCSV
+@preconcurrency private import SwiftCSV
 
 enum DUT1Source: String {
     /// Final IERS Bulletin B values
@@ -38,8 +38,8 @@ class DeltaT {
     static let global = DeltaT()
     
     let timebase_info: mach_timebase_info_data_t
-    let leapSecondRange: (begin: AbsoluteDate, end: AbsoluteDate)
-    let dUT1DataRange: (begin: AbsoluteDate, end: AbsoluteDate)
+    let leapSecondRange: (begin: CFAbsoluteDate, end: CFAbsoluteDate)
+    let dUT1DataRange: (begin: CFAbsoluteDate, end: CFAbsoluteDate)
     
     // Raw data
     let leapSeconds: [LeapSecond]
@@ -49,9 +49,9 @@ class DeltaT {
     private let TTOffsetFromTAI: Duration = .seconds(32) + .milliseconds(184)
     
     // Parser for DUT1 CSV to help constructor
-    private typealias DUT1Row = (date: AbsoluteDate, dUT1: Duration, source: DUT1Source)
+    private typealias DUT1Row = (absoluteCF: CFAbsoluteDate, dUT1: Duration, source: DUT1Source)
     private static func parseDUT1Row(row: [String]) -> DUT1Row {
-        return (date: AbsoluteDate(absoluteTime: .seconds(Int64(row[0])!)),
+        return (absoluteCF: CFAbsoluteDate(absoluteCF: .seconds(Int64(row[0])!), isPositiveLeapSecond: .zero),
                 dUT1: .nanoseconds(Int64(row[1])!),
                 source: DUT1Source(row[2]))
     }
@@ -64,8 +64,8 @@ class DeltaT {
         
         // Get leap seconds
         // Note to humans: This can be compared against https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat or https://data.iana.org/time-zones/data/leap-seconds.list
-        leapSeconds = LeapSecond.getLeapSeconds()
-        let tzVersionYear = Int64(LeapSecond.getTZVersion().components(separatedBy: CharacterSet.decimalDigits.inverted).joined())!
+        leapSeconds = LeapSecond.leapSeconds
+        let tzVersionYear = Int64(LeapSecond.tzVersion.components(separatedBy: CharacterSet.decimalDigits.inverted).joined())!
         
         // Read DUT1 CSV
         guard let filepath: String = Bundle.main.path(forResource: "dut1", ofType: "csv") else {
@@ -78,30 +78,34 @@ class DeltaT {
         dUT1CSV = csvFile
         
         // Set up DUT1 range
-        let beginDate = DeltaT.parseDUT1Row(row: dUT1CSV.rows.first!).date
-        let endDate = DeltaT.parseDUT1Row(row: dUT1CSV.rows.last!).date
+        let beginDate = DeltaT.parseDUT1Row(row: dUT1CSV.rows.first!).absoluteCF
+        let endDate = DeltaT.parseDUT1Row(row: dUT1CSV.rows.last!).absoluteCF
         dUT1DataRange = (beginDate, endDate)
         
         // Set up leap second range
-        let lastLeapSecond = leapSeconds.last!.absoluteDate
+        let lastLeapSecond = leapSeconds.last!.absoluteCF
         // Conservative estimate of validity
         // We know the information must be valid in the year it's produced and leap seconds are known 6 months in advance
-        let tzConservative = setGregorianDate(tzVersionYear, 7, 1, hour: 0)
+        let tzConservative = gregorianCF(tzVersionYear, 6, 30, hour: 23, minute: 59, second: 59, nanosecond: 999_999_999)
         let leapSecondRangeEstimator = max(tzConservative, lastLeapSecond, dUT1DataRange.end)
         
         // Set up leap second range
         leapSecondRange = (
             // The first element of the leap seconds array is the leap second on July 1, 1972
             // However, the leap second system is valid from January 1, 1972
-            setGregorianDate(1972, 1, 1, hour: 0),
+            gregorianCF(1972, 1, 1, .zero, hour: 0),
             leapSecondRangeEstimator
         )
         
         // Test cases
-        precondition(leapSecondRange.begin == setGregorianDate(1972, 1, 1, hour: 0))
+        precondition(leapSecondRange.begin == gregorianCF(1972, 1, 1, .zero, hour: 0))
         precondition(getDTAI(date: leapSecondRange.begin) == .seconds(10))
-        //precondition(getDTAI(date: setGregorianDate(2015, 7, 1, hour: 0)) == .seconds(36))
-        //precondition(getDTAI(date: setGregorianDate(2017, 1, 1, hour: 0)) == .seconds(37))
+
+        precondition(getDTAI(date: gregorianCF(2015, 7, 1, .seconds(1), hour: 0)) == .seconds(35))
+        precondition(getDTAI(date: gregorianCF(2015, 7, 1, .zero, hour: 0)) == .seconds(36))
+
+        precondition(getDTAI(date: gregorianCF(2017, 1, 1, .seconds(1), hour: 0)) == .seconds(36))
+        precondition(getDTAI(date: gregorianCF(2017, 1, 1, .zero, hour: 0)) == .seconds(37))
     }
 }
 
@@ -112,9 +116,9 @@ extension DeltaT {
     
     // DTAI = TAI - UTC
     // Equals count of positive leap seconds minus negative leap seconds exactly
-    func getDTAI(date: AbsoluteDate) -> Duration {
-        precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteDate)
-        precondition(date <= leapSecondRange.end)
+    func getDTAI(date: CFAbsoluteDate) -> Duration {
+        precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteCF, { date.description }())
+        precondition(date <= leapSecondRange.end, { date.description }())
         
         guard (date >= leapSecondRange.begin) else {
             return getProlepticDTAI(date: date)
@@ -122,8 +126,20 @@ extension DeltaT {
         return getCurrentDTAI(date: date)
     }
     
+    // DTAI = TAI - UTC
+    // Equals count of positive leap seconds minus negative leap seconds exactly
+    func getDTAI(date: TAIAbsoluteDate) -> Duration {
+        precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteTAI, { date.description }())
+        precondition(date <= TAIAbsoluteDate(absoluteCF: leapSecondRange.end), { date.description }())
+        
+        guard (date >= TAIAbsoluteDate(absoluteCF: leapSecondRange.begin)) else {
+            return getProlepticDTAI(date: date)
+        }
+        return getCurrentDTAI(date: date)
+    }
+    
     // DUT1 = UT1 - UTC
-    func getDUT1(date: AbsoluteDate) -> (duration: Duration, source: DUT1Source) {
+    func getDUT1(date: CFAbsoluteDate) -> (duration: Duration, source: DUT1Source) {
         guard (date >= dUT1DataRange.begin && date <= dUT1DataRange.end) else {
             // UTC is a sufficient estimate of UT1 if we have no other information
             return (.zero, .leapSecond)
@@ -132,8 +148,8 @@ extension DeltaT {
     }
     
     // DTT = TT - UTC
-    func getDTT(date: AbsoluteDate) -> Duration {
-        guard (date >= DeltaT.prolepticLeapSeconds.first!.absoluteDate && date <= leapSecondRange.end) else {
+    func getDTT(date: CFAbsoluteDate) -> Duration {
+        guard (date >= DeltaT.prolepticLeapSeconds.first!.absoluteCF && date <= leapSecondRange.end) else {
             return extrapolateDeltaT(date: date)
         }
         
@@ -142,12 +158,12 @@ extension DeltaT {
     }
 
     // ΔT = TT - UT1
-    func getDeltaT(date: AbsoluteDate) -> (duration: Duration, source: DUT1Source) {
+    func getDeltaT(date: CFAbsoluteDate) -> (duration: Duration, source: DUT1Source) {
         let dTT = getDTT(date: date)
         var (dUT1, source) = getDUT1(date: date)
         
         // If getDTT uses formula extrapolation, return the correct source
-        if (date < DeltaT.prolepticLeapSeconds.first!.absoluteDate || date > leapSecondRange.end) {
+        if (date < DeltaT.prolepticLeapSeconds.first!.absoluteCF || date > leapSecondRange.end) {
             source = .formulaExtrapolation
         }
         
@@ -157,33 +173,54 @@ extension DeltaT {
 }
 
 extension DeltaT {
-    private func getProlepticDTAI(date: AbsoluteDate) -> Duration {
-        precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteDate)
-        precondition(date < leapSecondRange.begin)
+    private func getProlepticDTAI(date: CFAbsoluteDate) -> Duration {
+        precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteCF, { date.description }())
+        precondition(date < leapSecondRange.begin, { date.description }())
         
-        let index: Int = DeltaT.prolepticLeapSeconds.firstIndex { $0.absoluteDate > date } ?? DeltaT.prolepticLeapSeconds.count
-        let observedSeconds: Duration = leapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
+        let index: Int = DeltaT.prolepticLeapSeconds.firstIndex { $0.absoluteCF > date } ?? DeltaT.prolepticLeapSeconds.count
+        let observedSeconds: Duration = DeltaT.prolepticLeapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
         return observedSeconds + DeltaT.prolepticStartingDTAI
     }
     
-    private func getCurrentDTAI(date: AbsoluteDate) -> Duration {
-        precondition(date >= leapSecondRange.begin)
-        precondition(date <= leapSecondRange.end)
+    private func getCurrentDTAI(date: CFAbsoluteDate) -> Duration {
+        precondition(date >= leapSecondRange.begin, { date.description }())
+        precondition(date <= leapSecondRange.end, { date.description }())
         
-        let index: Int = leapSeconds.firstIndex { $0.absoluteDate > date } ?? leapSeconds.count
+        let index: Int = leapSeconds.firstIndex { $0.absoluteCF > date } ?? leapSeconds.count
         let observedSeconds: Duration = leapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
         return observedSeconds + .seconds(10)
     }
     
-    private func getDUT1FromData(date: AbsoluteDate) -> (duration: Duration, source: DUT1Source) {
-        precondition(date >= dUT1DataRange.begin)
-        precondition(date <= dUT1DataRange.end)
+    private func getProlepticDTAI(date: TAIAbsoluteDate) -> Duration {
+        precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteTAI, { date.description }())
+        precondition(date < TAIAbsoluteDate(absoluteCF: leapSecondRange.begin), { date.description }())
         
-        let seconds = date.timeComponents.seconds
+        let index: Int = DeltaT.prolepticLeapSeconds.firstIndex { $0.absoluteTAI > date } ?? DeltaT.prolepticLeapSeconds.count
+        let observedSeconds: Duration = DeltaT.prolepticLeapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
+        return observedSeconds + DeltaT.prolepticStartingDTAI
+    }
+    
+    private func getCurrentDTAI(date: TAIAbsoluteDate) -> Duration {
+        precondition(date >= TAIAbsoluteDate(absoluteCF: leapSecondRange.begin), { date.description }())
+        precondition(date <= TAIAbsoluteDate(absoluteCF: leapSecondRange.end), { date.description }())
+        
+        let index: Int = leapSeconds.firstIndex { $0.absoluteTAI > date } ?? leapSeconds.count
+        let observedSeconds: Duration = leapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
+        return observedSeconds + .seconds(10)
+    }
+    
+    private func getDUT1FromData(date: CFAbsoluteDate) -> (duration: Duration, source: DUT1Source) {
+        precondition(date >= dUT1DataRange.begin, { date.description }())
+        precondition(date <= dUT1DataRange.end, { date.description }())
+        
+        // It's arguably meaningless to ask what DUT1 is during a leap second
+        precondition(date.isPositiveLeapSecond == .zero)
+        
+        let seconds = date.representation.timeComponents.seconds
         
         // Rows are equally spaced, so we can just compute the row number
-        let firstRowTime: Int64 = parseDUT1Row(index: 0).date.timeComponents.seconds
-        let secondRowTime: Int64 = parseDUT1Row(index: 1).date.timeComponents.seconds
+        let firstRowTime: Int64 = parseDUT1Row(index: 0).absoluteCF.timeComponents.seconds
+        let secondRowTime: Int64 = parseDUT1Row(index: 1).absoluteCF.timeComponents.seconds
         let rowIndex: Int64 = (seconds - firstRowTime) / (secondRowTime - firstRowTime)
         
         precondition(rowIndex >= 0 && rowIndex < dUT1CSV.rows.count)
@@ -192,9 +229,9 @@ extension DeltaT {
         return (row.dUT1, row.source)
     }
     
-    private func extrapolateDeltaT(date: AbsoluteDate) -> Duration {
+    private func extrapolateDeltaT(date: any AbsoluteDateProtocol) -> Duration {
         // If we don't have any data, use polynomial extrapolation
-        let u = (getGregorianDateComponents(date: date).year! - 1820) / 100
+        let u = (getGregorianDateComponents(date).year! - 1820) / 100
         return .seconds(32 * u * u) - .seconds(20)
     }
 }
@@ -205,102 +242,82 @@ extension DeltaT {
     //
     // Note: More accurate information on ΔT can be obtained from historic ΔT values at https://maia.usno.navy.mil/ser7/historic_deltat.data
     
-    static let prolepticStartingDTAI: Duration = .seconds(-35)
-    
     static let prolepticLeapSeconds: [LeapSecond] = [
-        LeapSecond(setGregorianDate(1870, 1, 1, hour: 0), duration: .seconds(-1)), // DTAI = -30
-        LeapSecond(setGregorianDate(1871, 1, 1, hour: 0), duration: .seconds(-1)),
-        LeapSecond(setGregorianDate(1872, 1, 1, hour: 0), duration: .seconds(-1)),
-        LeapSecond(setGregorianDate(1874, 1, 1, hour: 0), duration: .seconds(-1)),
-        LeapSecond(setGregorianDate(1876, 1, 1, hour: 0), duration: .seconds(-1)),
+        LeapSecond(gregorianCF(1870, 1, 1, .zero, hour: 0), duration: .seconds(-1)), // DTAI = -30
+        LeapSecond(gregorianCF(1871, 1, 1, .zero, hour: 0), duration: .seconds(-1)),
+        LeapSecond(gregorianCF(1872, 1, 1, .zero, hour: 0), duration: .seconds(-1)),
+        LeapSecond(gregorianCF(1874, 1, 1, .zero, hour: 0), duration: .seconds(-1)),
+        LeapSecond(gregorianCF(1876, 1, 1, .zero, hour: 0), duration: .seconds(-1)),
         
-        LeapSecond(setGregorianDate(1878, 7, 1, hour: 0), duration: .seconds(-1)), // DTAI = -35
-        LeapSecond(setGregorianDate(1881, 1, 1, hour: 0), duration: .seconds(-1)),
-        LeapSecond(setGregorianDate(1892, 7, 1, hour: 0), duration: .seconds(-1)), // DTAI = -37
+        LeapSecond(gregorianCF(1878, 7, 1, .zero, hour: 0), duration: .seconds(-1)), // DTAI = -35
+        LeapSecond(gregorianCF(1881, 1, 1, .zero, hour: 0), duration: .seconds(-1)),
         
-        // The minimum value of ΔT was approximately January 1, 1893.
-        // Note that prior leap seconds are usually negative, and later leap seconds are usually positive.
+        LeapSecond(gregorianCF(1892, 7, 1, .zero, hour: 0), duration: .seconds(-1)), // DTAI = -37
         
-        LeapSecond(setGregorianDate(1897, 1, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1897, 1, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1898, 7, 1, hour: 0), duration: .seconds(1)), // DTAI = -35
-        LeapSecond(setGregorianDate(1899, 7, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1898, 7, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = -35
+        LeapSecond(gregorianCF(1899, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1900, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1901, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1902, 1, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        // The ephemeris second epoch is 1900 January 0 at 12 hours ephemeris time.
-        // TT is the successor to ephemeris time.
+        LeapSecond(gregorianCF(1902, 7, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = -30
+        LeapSecond(gregorianCF(1903, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1904, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1904, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1905, 7, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1900, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1901, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1902, 1, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1906, 7, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = -25
+        LeapSecond(gregorianCF(1907, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1908, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1909, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1909, 7, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1902, 7, 1, hour: 0), duration: .seconds(1)), // DTAI = -30
-        LeapSecond(setGregorianDate(1903, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1904, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1904, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1905, 7, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1910, 7, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = -20
+        LeapSecond(gregorianCF(1911, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1912, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1912, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1913, 7, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1906, 7, 1, hour: 0), duration: .seconds(1)), // DTAI = -25
-        LeapSecond(setGregorianDate(1907, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1908, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1909, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1909, 7, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1914, 1, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = -15
+        LeapSecond(gregorianCF(1915, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1916, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1918, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1918, 7, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1910, 7, 1, hour: 0), duration: .seconds(1)), // DTAI = -20
-        LeapSecond(setGregorianDate(1911, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1912, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1912, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1913, 7, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1920, 1, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = -10
+        LeapSecond(gregorianCF(1922, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1924, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1940, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1942, 7, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1914, 1, 1, hour: 0), duration: .seconds(1)), // DTAI = -15
-        LeapSecond(setGregorianDate(1915, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1916, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1918, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1918, 7, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1944, 1, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = -5
+        LeapSecond(gregorianCF(1946, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1949, 1, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1951, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1955, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+                
+        LeapSecond(gregorianCF(1957, 7, 1, .zero, hour: 0), duration: .seconds(1)),  // DTAI = 0
+        LeapSecond(gregorianCF(1959, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1961, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1963, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1965, 1, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1920, 1, 1, hour: 0), duration: .seconds(1)), // DTAI = -10
-        LeapSecond(setGregorianDate(1922, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1924, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1940, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1942, 7, 1, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1966, 7, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = 5
+        LeapSecond(gregorianCF(1967, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1968, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1969, 7, 1, .zero, hour: 0), duration: .seconds(1)),
+        LeapSecond(gregorianCF(1970, 7, 1, .zero, hour: 0), duration: .seconds(1)),
         
-        LeapSecond(setGregorianDate(1944, 1, 1, hour: 0), duration: .seconds(1)), // DTAI = -5
-        LeapSecond(setGregorianDate(1946, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1949, 1, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1951, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1955, 7, 1, hour: 0), duration: .seconds(1)),
-        
-        // International Atomic Time (TAI) was set equal to UT2 at 1 January 1958 0:00:00.
-        // This established DTAI, as the accumulated ΔT since the ephemeris epoch was already about 32.18 seconds.
-        // For continuity reasons, 1977 January 1.000 3725 (00:00:32.184) TT = 1977 January 1.000 0000 TAI
-        
-        LeapSecond(setGregorianDate(1957, 7, 1, hour: 0), duration: .seconds(1)),  // DTAI = 0
-        LeapSecond(setGregorianDate(1959, 7, 1, hour: 0), duration: .seconds(1)),
-        
-        // When the Coordinated Universal Time (UTC) standard was instituted in 1960, based on atomic clocks,
-        // it was felt necessary to maintain agreement with UT, which, until then, had been the reference for broadcast time services.
-        // From 1960 to 1971, the rate of UTC atomic clocks was offset from a pure atomic time scale by the BIH to remain synchronized with UT2,
-        // a practice known as the "rubber second".
-        // The rate of UTC was decided at the start of each year, and was offset from the rate of atomic time:
-        // * by −150 parts per 10^10 for 1960–1962,
-        // * by −130 parts per 10^10 for 1962–63,
-        // * by −150 parts per 10^10 again for 1964–65,
-        // * and by −300 parts per 10^10 for 1966–1971.
-        
-        LeapSecond(setGregorianDate(1961, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1963, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1965, 1, 1, hour: 0), duration: .seconds(1)),
-        
-        LeapSecond(setGregorianDate(1966, 7, 1, hour: 0), duration: .seconds(1)), // DTAI = 5
-        LeapSecond(setGregorianDate(1967, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1968, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1969, 7, 1, hour: 0), duration: .seconds(1)),
-        LeapSecond(setGregorianDate(1970, 7, 1, hour: 0), duration: .seconds(1)),
-        
-        LeapSecond(setGregorianDate(1971, 7, 1, hour: 0), duration: .seconds(1)), // DTAI = 10
-        
-        // In 1972, the leap-second system was introduced so that the UTC seconds could be set exactly equal to the standard SI second,
-        // while still maintaining the UTC time of day and changes of UTC date synchronized with those of UT1.
-        // By then, the UTC clock was already 10 seconds behind TAI, which had been synchronized with UT1 in 1958,
-        // but had been counting true SI seconds since then.
+        LeapSecond(gregorianCF(1971, 7, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = 10
     ]
+    
+    static var prolepticStartingDTAI: Duration {
+        .seconds(10) - DeltaT.prolepticLeapSeconds.map{ $0.duration }.reduce(.zero, +)
+    }
+    
+    var fullLeapSecondRange: (begin: CFAbsoluteDate, end: CFAbsoluteDate) {
+        (DeltaT.prolepticLeapSeconds.first!.absoluteCF, leapSecondRange.end)
+    }
 }

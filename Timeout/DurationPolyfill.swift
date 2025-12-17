@@ -58,7 +58,7 @@ extension Int128 {
 /// represented as an additional accessor since that is specific only to certain
 /// clock implementations.
 
-public struct Duration: Sendable {
+@preconcurrency public struct Duration: Sendable {
     /// The low 64 bits of a 128-bit signed integer value counting attoseconds.
     public var _low: UInt64
 
@@ -341,43 +341,43 @@ extension Duration: AdditiveArithmetic {
   }
 }
 
+/*
 extension Duration {
-  public static func / (_ lhs: Duration, _ rhs: Double) -> Duration {
-    return Duration(_attoseconds:
-      Int128(Double(lhs._attoseconds) / rhs))
-  }
+    public static func * (_ lhs: Duration, _ rhs: Double) -> Duration {
+        Duration(_attoseconds: Int128(Double(lhs._attoseconds) * rhs))
+    }
+    
+    public static func / (_ lhs: Duration, _ rhs: Duration) -> Double {
+        Double(lhs._attoseconds) / Double(rhs._attoseconds)
+    }
+    
+    public static func / (_ lhs: Duration, _ rhs: Double) -> Duration {
+        return Duration(_attoseconds:
+                            Int128(Double(lhs._attoseconds) / rhs))
+    }
+    
+    public static func /= (_ lhs: inout Duration, _ rhs: Double) {
+        lhs = lhs / rhs
+    }
+}
+ */
 
-  public static func /= (_ lhs: inout Duration, _ rhs: Double) {
-    lhs = lhs / rhs
-  }
+extension Duration {
+    public static func * <T: BinaryInteger>(_ lhs: Duration, _ rhs: T) -> Duration {
+        Duration(_attoseconds: lhs._attoseconds * Int128(rhs))
+    }
 
-  public static func / <T: BinaryInteger>(
-    _ lhs: Duration, _ rhs: T
-  ) -> Duration {
-    Duration(_attoseconds: lhs._attoseconds / Int128(rhs))
-  }
+    public static func *= <T: BinaryInteger>(_ lhs: inout Duration, _ rhs: T) {
+        lhs = lhs * rhs
+    }
+    
+    public static func / <T: BinaryInteger>(_ lhs: Duration, _ rhs: T) -> Duration {
+      Duration(_attoseconds: lhs._attoseconds / Int128(rhs))
+    }
 
-  public static func /= <T: BinaryInteger>(_ lhs: inout Duration, _ rhs: T) {
-    lhs = lhs / rhs
-  }
-
-  public static func / (_ lhs: Duration, _ rhs: Duration) -> Double {
-    Double(lhs._attoseconds) / Double(rhs._attoseconds)
-  }
-
-  public static func * (_ lhs: Duration, _ rhs: Double) -> Duration {
-    Duration(_attoseconds: Int128(Double(lhs._attoseconds) * rhs))
-  }
-
-  public static func * <T: BinaryInteger>(
-    _ lhs: Duration, _ rhs: T
-  ) -> Duration {
-    Duration(_attoseconds: lhs._attoseconds * Int128(rhs))
-  }
-
-  public static func *= <T: BinaryInteger>(_ lhs: inout Duration, _ rhs: T) {
-    lhs = lhs * rhs
-  }
+    public static func /= <T: BinaryInteger>(_ lhs: inout Duration, _ rhs: T) {
+      lhs = lhs / rhs
+    }
 }
 
 extension Duration: CustomStringConvertible {
@@ -396,4 +396,14 @@ extension Duration: CustomStringConvertible {
   }
 }
 
-extension Duration: DurationProtocol { }
+//extension Duration: DurationProtocol { }
+
+extension Duration {
+    static prefix func - (_ self: Duration) -> Duration {
+        return .zero - self
+    }
+    
+    var nearestTimeInterval: Double {
+        return Double(timeComponents.seconds) + 1e-18 * Double(timeComponents.attoseconds)
+    }
+}
