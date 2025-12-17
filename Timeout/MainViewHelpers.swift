@@ -96,13 +96,13 @@ func getAttributedText(date: AbsoluteDate, identifier: Any? = nil) -> some View 
     let (weekday, day, month, time) = tuple
     
     let text = Text(weekday + "\n")
-        .font(.system(size: 16, weight: .light, design: .serif)) +
+        .font(.system(size: 14, weight: .light, design: .serif)) +
     Text(day)
-        .font(.title).bold() +
+        .font(.system(size: 20)).bold() +
     Text("\n\(month)\n")
-        .font(.system(size: 16, weight: .light, design: .serif)) +
+        .font(.system(size: 14, weight: .light, design: .serif)) +
     Text(roundedTimeFormatter(string: time, digits: 6))
-        .font(.system(size: 18)).bold().foregroundColor(getThemeColor(time: date, componentsSource: getComponentsSource(identifier: identifier)))
+        .font(.system(size: 17)).bold().foregroundColor(getThemeColor(time: date, componentsSource: getComponentsSource(identifier: identifier)))
     
     return text.multilineTextAlignment(.center)
 }

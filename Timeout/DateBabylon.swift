@@ -14,7 +14,7 @@ fileprivate extension AbsoluteDate {
     }
 
     func getDays() -> Int64 {
-        self.timeIntervalSinceReferenceDate.components.seconds / 86400
+        self.absoluteTime.components.seconds / 86400
     }
 }
 
@@ -258,17 +258,6 @@ func babylonTupleInternal(_ date: AbsoluteDate) -> (Int, Int, String, String, In
         monthNameS = ["Parazaŋar", "Gusisa", "Šegušubaŋar", "Šunuŋun", "Neiziŋar", "Kiŋ-Innanak", "Diri-Kiŋ-Innanak", "Dukug", "Apintuḫa", "Gangane", "Abe", "Udduru", "Šekinkud"]
     }
 
-    /*
-     See Assar (2003): https://www.jstor.org/stable/4300642
-     The alignment of these four months renders the assimilation of the two systems complete and proves that the Macedonians had unambiguously adopted the Babylonian intercalary scheme prior to 323 B.C.
-     However, there remained a minor but notable difference between the two calendars.
-     While the Babylonian began the year with 1 Nisanu in the spring, the Macedonian started six months earlier with 1 Dios in autumn.
-     This meant that the first six Babylonian months had the same year number as those in the second half of the Macedonian year while the ones in the second half of the Babylonian remained one year behind those in the first half of the Macedonian calendar.
-     ...
-     Shortly after, in 311 B.C., he [King Seleucus] began enumerating his satrapal years in Babylon. This point later became the antedated epoch of the Seleucid era according to the Babylonian reckoning (SEB).
-     ...
-     After assuming the royal title in 305/4 B.C., Selucus I backdated his first regnal year to 1 Nisanu 311 B.C. on the Babylonian calendar. At the same time, he employed the Macednonian reckoning and pushed his accession year to 1 Dios 312 B.C. (owing to the difference between the Macedonian and Babylonian beginnings of the calendar year). This began the antedated epoch of the Seleucid Era according to the Macedonian calendar (SEM).
-     */
     // We will provide the Seleucid era Babylonian reckoning (obviously),
     // and an arbitrary convention starting from King Nabû-nāṣir's regnal years for convenience
     return (Int(day), Int(month + 1), monthNameB[month], monthNameS[month], year + 747, year + 311)

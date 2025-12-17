@@ -32,7 +32,8 @@ func setGregorianDate(_ year: Int64, _ month: Int64, _ day: Int64, hour: Int64, 
     return AbsoluteDate(secondsSinceReferenceDate: days + time, nanoseconds: nanosecond) + gregorianEraStart
 }
 
-// ICU uses a switchover date of October 15, 1582 so we have to do this ourselves
+// Note this varies from stock behavior which uses the Julian before October 15, 1582:
+// https://github.com/swiftlang/swift-foundation/blob/19e39796863c1176f6c809b50c0abe05e82cb0cf/Sources/FoundationEssentials/Calendar/Calendar_Gregorian.swift#L225
 // Function taken from https://github.com/sbooth/JulianDayNumber/blob/7e963305ab2100c474cb5f2fe08b8e4a540bfe93/Sources/JulianDayNumber/GregorianCalendar.swift
 func getGregorianDateComponents(date: AbsoluteDate) -> DateComponents {
     let julian = getJulianDayNumberInterval(date: date)

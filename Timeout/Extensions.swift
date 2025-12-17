@@ -13,18 +13,25 @@ extension Bool {
     }
 }
 
-extension LeapSecond {
+public extension LeapSecond {
     var absoluteDate: AbsoluteDate {
-        AbsoluteDate(timeIntervalSinceReferenceDate: .seconds(getDate()) - .seconds(978307200))
+        AbsoluteDate(absoluteTime: .seconds(getDate()) + .seconds(978307200))
+    }
+    
+    var absoluteTime: AbsoluteTime {
+        absoluteDate.absoluteTime
     }
     
     var duration: Duration {
         .seconds(getValue())
     }
     
+    @objc override var description: String {
+        return "Leap second of \(format(duration: duration)) on \(absoluteDate)"
+    }
+    
     convenience init(_ absoluteDate: AbsoluteDate, duration: Duration) {
-        self.init(date: Int(absoluteDate.timeIntervalSinceReferenceDate.timeComponents.seconds) + 978307200,
-                  value: duration.timeComponents.seconds)
+        self.init(date: Int((absoluteDate.absoluteTime - .seconds(978307200)).timeComponents.seconds), value: duration.timeComponents.seconds)
     }
 }
 
@@ -37,7 +44,7 @@ extension Collection {
 
 extension TimeZone {
     static var GMT: TimeZone {
-        if #available(iOS 16, macOS 13, *) {
+        if #available(macOS 13, iOS 16, tvOS 16, watchOS 9, *) {
             return .gmt
         }
         return TimeZone(secondsFromGMT: 0)!
@@ -64,6 +71,38 @@ extension Int {
             }
         }
         return numeralString
+    }
+}
+
+import UInt128
+
+public typealias DurationComponents = (seconds: Int64, attoseconds: Int64)
+
+public extension Duration {
+    init(secondsComponent: Int64, nanoseconds: Int64) {
+        self.init(secondsComponent: secondsComponent, attosecondsComponent: 1_000_000_000 * nanoseconds)
+    }
+    
+    init(machTicks: UInt64) {
+        let attoseconds: Int128 = Int128(1_000_000_000) * Int128(machTicks) *
+            Int128(DeltaT.global.timebase_info.numer) / Int128(DeltaT.global.timebase_info.denom)
+        self.init(attoseconds: attoseconds)
+    }
+    
+    /// The composite components of the `Duration`.
+    ///
+    /// This is intended for facilitating conversions to existing time types. The
+    /// attoseconds value will not exceed 1e18 or be lower than 0.
+
+    var timeComponents: DurationComponents {
+        var (seconds, attoseconds) = self.components
+        
+        if attoseconds < 0 {
+            seconds -= 1
+            attoseconds += 1_000_000_000_000_000_000
+        }
+        
+        return (seconds, attoseconds)
     }
 }
 

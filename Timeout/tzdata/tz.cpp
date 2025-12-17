@@ -485,6 +485,7 @@ std::string
 discover_tz_dir()
 {
     struct stat sb;
+    (void)sb;
     using namespace std;
 #  if defined(ANDROID) || defined(__ANDROID__)
     CONSTDATA auto tz_dir_default = "/apex/com.android.tzdata/etc/tz";

@@ -18,17 +18,18 @@
 #include "tzdata/date/tz.h"
 
 @implementation LeapSecond
-- (id) initWithDate:(time_t)date value:(int64_t)value {
+
+- (instancetype)initWithDate:(time_t)date value:(int64_t)value {
     self->date = date;
     self->value = value;
     return self;
 }
 
-- (time_t) getDate {
+- (time_t)getDate {
     return date;
 }
 
-- (int64_t) getValue {
+- (int64_t)getValue {
     return value;
 }
 

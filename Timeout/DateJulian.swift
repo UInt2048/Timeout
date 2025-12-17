@@ -24,6 +24,12 @@ func setJulianDate(_ year: Int64, _ month: Int64, _ day: Int64, hour: Int64, min
 }
 
 func getJulianDateComponents(date: AbsoluteDate) -> DateComponents {
+    if date.isCurrentlyPositiveLeapSecond() {
+        var result = getGregorianDateComponents(date: date - .seconds(1))
+        result.second! += 1
+        return result
+    }
+    
     // Seconds since March 1, 1 in Julian calendar
     let (_day, julian) = getIntervalRemainder(interval: interval(date: date, absoluteTime: julianEraStart + .seconds(365 * 86400)))
     var (group, day) = floatdiv(_day, 1461)

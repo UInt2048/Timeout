@@ -165,7 +165,7 @@ extension Duration {
 
   @inlinable
   public static func seconds<T: BinaryInteger>(_ seconds: T) -> Duration {
-    guard let high = Int64(exactly: seconds >> 64) else { fatalError() }
+    guard let high = Int64(exactly: seconds >> 64) else { preconditionFailure() }
     let low = UInt64(truncatingIfNeeded: seconds)
     let lowScaled = low.multipliedFullWidth(by: 1_000_000_000_000_000_000)
     let highScaled = high * 1_000_000_000_000_000_000
@@ -211,7 +211,7 @@ extension Duration {
   public static func milliseconds<T: BinaryInteger>(
     _ milliseconds: T
   ) -> Duration {
-    guard let high = Int64(exactly: milliseconds >> 64) else { fatalError() }
+    guard let high = Int64(exactly: milliseconds >> 64) else { preconditionFailure() }
     let low = UInt64(truncatingIfNeeded: milliseconds)
     let lowScaled = low.multipliedFullWidth(by: 1_000_000_000_000_000)
     let highScaled = high * 1_000_000_000_000_000
@@ -240,7 +240,7 @@ extension Duration {
   public static func microseconds<T: BinaryInteger>(
     _ microseconds: T
   ) -> Duration {
-    guard let high = Int64(exactly: microseconds >> 64) else { fatalError() }
+    guard let high = Int64(exactly: microseconds >> 64) else { preconditionFailure() }
     let low = UInt64(truncatingIfNeeded: microseconds)
     let lowScaled = low.multipliedFullWidth(by: 1_000_000_000_000)
     let highScaled = high * 1_000_000_000_000
@@ -269,7 +269,7 @@ extension Duration {
   public static func nanoseconds<T: BinaryInteger>(
     _ nanoseconds: T
   ) -> Duration {
-    guard let high = Int64(exactly: nanoseconds >> 64) else { fatalError() }
+    guard let high = Int64(exactly: nanoseconds >> 64) else { preconditionFailure() }
     let low = UInt64(truncatingIfNeeded: nanoseconds)
     let lowScaled = low.multipliedFullWidth(by: 1_000_000_000)
     let highScaled = high * 1_000_000_000
@@ -382,7 +382,17 @@ extension Duration {
 
 extension Duration: CustomStringConvertible {
   public var description: String {
-    return (Double(_attoseconds) / 1e18).description + " seconds"
+      let (s, a) = self.components
+      let seconds = "\(s) second\(s == 1 ? "" : "s")"
+      let nanoseconds = "\(format(value: a)) attosecond\(a == 1 ? "" : "s")"
+      
+      if a == 0 {
+          return seconds
+      }
+      if s == 0 {
+          return nanoseconds
+      }
+      return "\(seconds), \(nanoseconds)"
   }
 }
 

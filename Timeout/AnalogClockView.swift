@@ -24,8 +24,6 @@ struct AnalogClockView: View {
     var timer = Timer.publish(every: 1 / 60, on: .main, in: .common).autoconnect()
     var onUpdateTime: AnalogClockCallback? = nil
     
-    let borderWidth: CGFloat = 10
-    
     func getComponents(time: AbsoluteDate) -> (hour: Double, minute: Double, second: Double) {
         let components = Timeout.getComponents(time: time,
                                                componentsSource: componentsSource)
@@ -49,6 +47,9 @@ struct AnalogClockView: View {
     
     var body: some View {
         GeometryReader { geometry in
+            let minDimension = min(geometry.size.width, geometry.size.height)
+            let borderWidth = minDimension / 15
+            
             let seconds = 60
             let minutes = 60
             let hours = componentsSource == .mars ? 13 : 12
@@ -71,8 +72,6 @@ struct AnalogClockView: View {
             Circle()
                 .foregroundColor(.white)
                 .padding(borderWidth)
-            
-            let minDimension = min(geometry.size.width, geometry.size.height)
             
             // Creating the ticks
             Path { path in
@@ -113,7 +112,7 @@ struct AnalogClockView: View {
             Path { path in
                 path.move(to: center)
                 
-                let height = innerRadius * 0.8
+                let height = innerRadius * 0.7
                 
                 let radian = Angle(degrees: second * (360 / Double(seconds)) - 90).radians
                 let x = centerX + height * cos(radian)
@@ -121,14 +120,14 @@ struct AnalogClockView: View {
                 
                 path.addLine(to: CGPoint(x: x, y: y))
             }
-            .stroke(style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            .stroke(style: StrokeStyle(lineWidth: sqrt(minDimension) / 9, lineCap: .round))
             .foregroundColor(foregroundColor)
             
             // Drawing Minute hand
             Path { path in
                 path.move(to: center)
                 
-                let height = innerRadius * 0.7
+                let height = innerRadius * 0.55
                 
                 let radian = Angle(degrees: minute * (360 / Double(minutes)) - 90).radians
                 let x = centerX + height * cos(radian)
@@ -136,14 +135,14 @@ struct AnalogClockView: View {
                 
                 path.addLine(to: CGPoint(x: x, y: y))
             }
-            .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .stroke(style: StrokeStyle(lineWidth: sqrt(minDimension) / 6, lineCap: .round))
             .foregroundColor(foregroundColor)
             
             // Drawing hour hand
             Path { path in
                 path.move(to: center)
                 
-                let height = innerRadius * 0.45
+                let height = innerRadius * 0.4
                 
                 let radian = Angle(degrees: hour * (360 / Double(hours)) - 90).radians
                 let x = centerX + height * cos(radian)
@@ -151,7 +150,7 @@ struct AnalogClockView: View {
                 
                 path.addLine(to: CGPoint(x: x, y: y))
             }
-            .stroke(style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            .stroke(style: StrokeStyle(lineWidth: sqrt(minDimension) / 3, lineCap: .round))
             .foregroundColor(foregroundColor)
             
             Circle()
@@ -173,6 +172,6 @@ struct AnalogClockView: View {
 struct AnalogClockView_Previews: PreviewProvider {
     static var previews: some View {
         AnalogClockView(foregroundColor: .constant(.red), rate: 1)
-            .frame(width: 500, height: 700)
+            .frame(width: 500, height: 800)
     }
 }

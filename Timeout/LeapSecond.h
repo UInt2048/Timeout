@@ -26,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
     int64_t value;
 }
 
-- (id) initWithDate:(time_t)date value:(int64_t)value;
+- (instancetype) initWithDate:(time_t)date value:(int64_t)value;
 - (time_t) getDate;
 - (int64_t) getValue;
 

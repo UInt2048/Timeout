@@ -92,6 +92,13 @@ func roundedTimeFormatter(string: String, digits precision: Int) -> String {
     return String(format: "%@.%0\(precision)d", String(a[0]), Int(result))
 }
 
+func roundedTimeFormatter(components: DateComponents, digits: Int) -> String {
+    roundedTimeFormatter(string: timeFormatter(hour: components.hour!,
+                                               minute: components.minute!,
+                                               second: components.second!,
+                                               nanosecond: components.nanosecond!), digits: digits)
+}
+
 func tupleMandatoryFormat(components: DateComponents, identifier: Any? = nil, componentsSource: ComponentsSource = .earth) -> MandatoryComponents {
     
     let marsDays = ["Sol Solis", "Sol Lunae", "Sol Martis", "Sol Mercurii", "Sol Jovis", "Sol Veneris", "Sol Saturni"]
@@ -121,7 +128,7 @@ func uptime(reference: AbsoluteDate) -> Duration {
 
     if (sysctl(&mib, 2, &boottime, &size, nil, 0) != -1 && boottime.tv_sec != 0) {
         let bootTime: Duration = .seconds(boottime.tv_sec) + .microseconds(boottime.tv_usec)
-        let now = reference.timeIntervalSinceReferenceDate + .seconds(978307200)
+        let now = reference.absoluteTime + .seconds(978307200)
         return now - bootTime
     }
     return .zero
@@ -140,11 +147,11 @@ func gregorianLeapYear(_ Y: Int) -> Bool {
 }
 
 func subtractDate(_ a: AbsoluteDate, _ b: AbsoluteDate) -> Duration {
-    a.timeIntervalSinceReferenceDate - b.timeIntervalSinceReferenceDate
+    a.absoluteTime - b.absoluteTime
 }
 
 func interval(date: AbsoluteDate, absoluteTime: AbsoluteTime) -> Duration {
-    date.timeIntervalSinceReferenceDate - absoluteTime
+    date.absoluteTime - absoluteTime
 }
 
 func getJulianDayNumberInterval(date: AbsoluteDate) -> Duration {
@@ -182,25 +189,40 @@ func epochString(date: AbsoluteDate, generator: CalendarGenerator) -> String {
 }
 
 func epochAssert(tuple: CalendarTuple, generator: CalendarGenerator, absoluteDate date: AbsoluteDate, absoluteDate2 date2: AbsoluteDate, closestDate close: Date? = nil) {
-    assert(date == date2)
+    precondition(date == date2)
     if let closeDate = close {
-        assert(date.closestDate == closeDate)
+        precondition(date.closestDate == closeDate)
     }
     let generated = generator(date)
-    assert(generated.weekday == tuple.weekday)
-    assert(generated.day == tuple.day)
-    assert(generated.month == tuple.month)
-    assert(generated.time == tuple.time)
+    precondition(generated.weekday == tuple.weekday)
+    precondition(generated.day == tuple.day)
+    precondition(generated.month == tuple.month)
+    precondition(generated.time == tuple.time)
 }
 
 func epochLabel(reference: AbsoluteDate, absoluteDate date: AbsoluteDate, absoluteDate2 date2: AbsoluteDate, closestDate close: Date? = nil, absoluteTime: AbsoluteTime? = nil) -> String {
-    assert(date == date2)
+    precondition(date == date2)
     if let closeDate = close {
-        assert(date.closestDate == closeDate)
+        precondition(date.closestDate == closeDate)
     }
     if let absolute = absoluteTime {
-        assert(date == AbsoluteDate(timeIntervalSinceReferenceDate: absolute))
+        precondition(date == AbsoluteDate(absoluteTime: absolute))
     }
     let localTuple = getCalendarTuple(date: date, identifier: .iso8601)
     return "Time \(reference < date ? "to" : "since") \(calendarTupleString(localTuple, hideMidnight: true))"
+}
+
+func format(duration: Duration) -> String {
+    let (s, a) = duration.components
+    let n = a / 1_000_000_000
+    let seconds = "\(s) second\(s == 1 ? "" : "s")"
+    let nanoseconds = "\(format(value: n)) nanosecond\(a == 1_000_000_000 ? "" : "s")"
+    
+    if a == 0 {
+        return seconds
+    }
+    if s == 0 {
+        return nanoseconds
+    }
+    return "\(seconds), \(nanoseconds)"
 }
