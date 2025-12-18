@@ -10,9 +10,9 @@ private import TZDB
 
 public final class LeapSecond: Sendable, CustomStringConvertible {
     let absoluteCF: CFAbsoluteDate
-    let duration: Duration
+    let duration: BigDuration
     
-    public init(_ absoluteCF: CFAbsoluteDate, duration: Duration) {
+    public init(_ absoluteCF: CFAbsoluteDate, duration: BigDuration) {
         self.absoluteCF = absoluteCF
         self.duration = duration
     }
@@ -40,13 +40,13 @@ public final class LeapSecond: Sendable, CustomStringConvertible {
 
 private extension LeapSecond {
     private typealias WrappedLeapSecond = [NSNumber] // (NSNumber, NSNumber)
-    private typealias UnwrappedLeapSecond = (absoluteCF: CFAbsoluteDate, duration: Duration)
+    private typealias UnwrappedLeapSecond = (absoluteCF: CFAbsoluteDate, duration: BigDuration)
 
     private static func getUnwrappedLeapSeconds(_ leapSeconds: [WrappedLeapSecond]) -> [UnwrappedLeapSecond] {
         leapSeconds.map { leapSecond in
             let (date, value): (Int64, Int64) = (leapSecond[0].int64Value, leapSecond[1].int64Value)
             let absoluteCF: CFAbsoluteDate = CFAbsoluteDate(posix: .seconds(date), isPositiveLeapSecond: .zero)
-            let duration: Duration = .seconds(value)
+            let duration: BigDuration = .seconds(value)
             return (absoluteCF, duration)
         }
     }

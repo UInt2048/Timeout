@@ -6,8 +6,9 @@
 //
 
 import Foundation
+import BigNum
 
-public typealias TAIAbsoluteDuration = Duration
+public typealias TAIAbsoluteDuration = BigDuration
 
 public struct TAIAbsoluteDate: Sendable, CustomStringConvertible {
     public var representation: TAIAbsoluteDuration
@@ -26,6 +27,8 @@ public struct TAIAbsoluteDate: Sendable, CustomStringConvertible {
             self.init(absoluteTAI: date.representation)
         case let date as CFAbsoluteDate:
             self.init(absoluteCF: date)
+        case let date as OffsetAbsoluteDate:
+            self.init(absoluteOffset: date)
         default:
             // No such implementation exists
             preconditionFailure()
@@ -55,6 +58,7 @@ public struct TAIAbsoluteDate: Sendable, CustomStringConvertible {
 }
 
 extension TAIAbsoluteDate: Comparable, Equatable, AbsoluteDateProtocol {
+
     public static var zero: TAIAbsoluteDate {
         self.init(absoluteTAI: .zero)
     }
@@ -67,103 +71,43 @@ extension TAIAbsoluteDate: Comparable, Equatable, AbsoluteDateProtocol {
         self.representation == rhs.representation
     }
     
-    public func difference(rhs: TAIAbsoluteDate) -> Duration {
+    public func difference(rhs: TAIAbsoluteDate) -> BigDuration {
         self.representation - rhs.representation
     }
     
-    public func adding(duration rhs: Duration) -> TAIAbsoluteDate {
+    public func adding(duration rhs: BigDuration) -> TAIAbsoluteDate {
         TAIAbsoluteDate(absoluteTAI: self.representation + rhs)
     }
     
-    public func subtracting(duration rhs: Duration) -> TAIAbsoluteDate {
+    public func subtracting(duration rhs: BigDuration) -> TAIAbsoluteDate {
         TAIAbsoluteDate(absoluteTAI: self.representation - rhs)
     }
-}
-
-extension CFAbsoluteDate: AbsoluteDateProtocol {
-    init(absoluteTAI: TAIAbsoluteDate) {
-        let unsafeCF = absoluteTAI.representation - DeltaT.global.getDTAI(date: absoluteTAI)
-        
-        // If this is a leap second, this will get the date in the future after the leap second is over
-        let unsafe = CFAbsoluteDate(absoluteCF: unsafeCF, isPositiveLeapSecond: .zero)
-        let roundtrip = TAIAbsoluteDate(absoluteCF: unsafe)
-        
-        // Now we can get the length of the leap second, if there is one, by subtraction
-        let duration = roundtrip.representation - absoluteTAI.representation
-        
-        self.init(absoluteCF: unsafeCF, isPositiveLeapSecond: duration)
-    }
     
-    // Now we can safely add and subtract, accounting for leap seconds!
-    
-    public func difference(rhs: CFAbsoluteDate) -> Duration {
-        guard self != rhs else {
-            return .zero
-        }
-        
-        return TAIAbsoluteDate(absoluteCF: self) - TAIAbsoluteDate(absoluteCF: rhs)
-    }
-    
-    public func adding(duration rhs: Duration) -> CFAbsoluteDate {
-        guard rhs != .zero else {
-            return self
-        }
-        
-        return CFAbsoluteDate(absoluteTAI: TAIAbsoluteDate(absoluteCF: self) + rhs)
-    }
-    
-    public func subtracting(duration rhs: Duration) -> CFAbsoluteDate {
-        guard rhs != .zero else {
-            return self
-        }
-        
-        return CFAbsoluteDate(absoluteTAI: TAIAbsoluteDate(absoluteCF: self) - rhs)
-    }
-}
-
-infix operator /?: MultiplicationPrecedence
-
-public extension TAIAbsoluteDate {
-    static func /? (_ lhs: TAIAbsoluteDate, _ rhs: Duration) -> (q: Int64, r: Duration) {
-        precondition(rhs.timeComponents.attoseconds == 0)
+    public func dividing(duration rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
+        precondition(rhs.timeComponents.attoseconds == .zero)
         let duration = rhs.timeComponents.seconds
         
-        let (seconds, attoseconds) = lhs.timeComponents
+        let (seconds, attoseconds) = self.timeComponents
         let days = seconds / duration
         let time = mod(seconds, duration)
 
-        return (days, Duration(secondsComponent: time, attosecondsComponent: attoseconds))
-    }
-}
-
-public extension CFAbsoluteDate {
-    static var distantPast: CFAbsoluteDate {
-        CFAbsoluteDate(absoluteCF: CFAbsoluteDuration(secondsComponent: Int64.min, attosecondsComponent: 0),
-                       isPositiveLeapSecond: .zero)
+        return (days, BigDuration(seconds: time, attoseconds: attoseconds))
     }
     
-    static var distantFuture: CFAbsoluteDate {
-        CFAbsoluteDate(absoluteCF: CFAbsoluteDuration(secondsComponent: Int64.max, attosecondsComponent: Int64(999_999_999_999_999_999)),
-                       isPositiveLeapSecond: .zero)
-    }
-}
-
-public extension CFAbsoluteDate {
-    static func nearLeapSecond() -> LeapSecond? {
-        DeltaT.global.leapSeconds.first { $0.absoluteCF > .unsafeNow() - .seconds(43200) }
+    public func differenceUnsafe(rhs: TAIAbsoluteDate) -> BigDuration {
+        CFAbsoluteDate(absoluteTAI: self) -! CFAbsoluteDate(absoluteTAI: rhs)
     }
     
-    func shouldWarnLeapSecond() -> Bool {
-        guard let leapSecond = CFAbsoluteDate.nearLeapSecond() else {
-            return false
-        }
-        
-        let proximity = leapSecond.absoluteCF - self
-        return proximity > .seconds(-43200) && proximity < .seconds(43200)
+    public func addingUnsafe(duration rhs: BigDuration) -> TAIAbsoluteDate {
+        TAIAbsoluteDate(absoluteCF: CFAbsoluteDate(absoluteTAI: self) +! rhs)
     }
     
-    static func safeNow() -> CFAbsoluteDate {
-        unsafeNow()
+    public func subtractingUnsafe(duration rhs: BigDuration) -> TAIAbsoluteDate {
+        TAIAbsoluteDate(absoluteCF: CFAbsoluteDate(absoluteTAI: self) -! rhs)
+    }
+    
+    public func dividingUnsafe(duration rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
+        CFAbsoluteDate(absoluteTAI: self) /!? rhs
     }
 }
 
@@ -176,9 +120,9 @@ public extension TAIAbsoluteDate {
 /*
 public struct AbsoluteDate {
     public var absoluteTime: AbsoluteTime
-    public var leapSecondSmearing: Duration
+    public var leapSecondSmearing: BigDuration
     
-    public init(absoluteTime: AbsoluteTime, smear: Duration) {
+    public init(absoluteTime: AbsoluteTime, smear: BigDuration) {
         self.absoluteTime = absoluteTime
         self.leapSecondSmearing = smear
     }
@@ -188,7 +132,7 @@ public struct AbsoluteDate {
     }
     
     public init(secondsSinceReferenceDate seconds: Int64, nanoseconds: Int64) {
-        self.init(absoluteTime: Duration(secondsComponent: seconds, attosecondsComponent: 1_000_000_000 * nanoseconds))
+        self.init(absoluteTime: BigDuration(secondsComponent: seconds, attosecondsComponent: 1_000_000_000 * nanoseconds))
     }
     
     public var closestDate: Date {
@@ -210,11 +154,11 @@ extension AbsoluteDate: Equatable {
 }
 
 extension AbsoluteDate {
-    public static func + (_ lhs: AbsoluteDate, _ rhs: Duration) -> AbsoluteDate {
+    public static func + (_ lhs: AbsoluteDate, _ rhs: BigDuration) -> AbsoluteDate {
       return AbsoluteDate(absoluteTime: lhs.absoluteTime + rhs)
     }
 
-    public static func - (_ lhs: AbsoluteDate, _ rhs: Duration) -> AbsoluteDate {
+    public static func - (_ lhs: AbsoluteDate, _ rhs: BigDuration) -> AbsoluteDate {
       return AbsoluteDate(absoluteTime: lhs.absoluteTime - rhs)
     }
 }
@@ -258,7 +202,7 @@ extension AbsoluteDate {
     }
     
     public static func nearLeapSecond() -> LeapSecond {
-        let buffer = Duration.seconds(43200)
+        let buffer = BigDuration.seconds(43200)
         let leap = DeltaT.global.leapSeconds.first { $0.absoluteDate > getUnsafeDate() - buffer }
         return leap ?? LeapSecond(AbsoluteDate.distantFuture, duration: .seconds(0))
     }
@@ -273,18 +217,18 @@ extension AbsoluteDate {
         return self.referenceSeconds >= AbsoluteDate.nearLeapSecond().absoluteDate.referenceSeconds && self.leapSecondSmearing < .zero
     }
     
-    public static func correctDate(unsafe: AbsoluteDate) -> (corrected: AbsoluteTime, delta: Duration) {
+    public static func correctDate(unsafe: AbsoluteDate) -> (corrected: AbsoluteTime, delta: BigDuration) {
         correctDate(unsafe: unsafe.absoluteTime)
     }
     
-    public static func correctDate(unsafe: AbsoluteTime) -> (corrected: AbsoluteTime, delta: Duration) {
+    public static func correctDate(unsafe: AbsoluteTime) -> (corrected: AbsoluteTime, delta: BigDuration) {
         var absoluteTime = unsafe
-        var smearDelta = Duration.zero
+        var smearDelta = BigDuration.zero
         
         let isLeapSecondUnreliable = true
         if isLeapSecondUnreliable {
-            let posixDay = Duration.seconds(86400)
-            let posixHalfDay = Duration.seconds(43200)
+            let posixDay = BigDuration.seconds(86400)
+            let posixHalfDay = BigDuration.seconds(43200)
             
             let leapSecond = AbsoluteDate.nearLeapSecond()
             let smearInterval = (start: leapSecond.absoluteDate - posixHalfDay,

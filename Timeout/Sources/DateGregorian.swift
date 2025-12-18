@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import BigNum
 
 // Seconds since March 1, 0, 00:00:00 UTC in Gregorian calendar
 let gregorianCFStart = CFAbsoluteDate(absoluteCF: .seconds(-63140342400), isPositiveLeapSecond: .zero)
@@ -19,7 +20,7 @@ public func gregorianCF(_ year: Int64, _ month: Int64, _ day: Int64,
 }
 
 public func gregorianCF(_ year: Int64, _ month: Int64, _ day: Int64,
-                        _ isPositiveLeapSecond: Duration,
+                        _ isPositiveLeapSecond: BigDuration,
                         hour: Int64 = 0, minute: Int64 = 0, second: Int64 = 0, nanosecond: Int64 = 0) -> CFAbsoluteDate {
     precondition(month <= 12)
     var y = year, m = month - 2
@@ -69,7 +70,7 @@ public func gregorianTAI(_ year: Int64, _ month: Int64, _ day: Int64,
 // https://github.com/swiftlang/swift-foundation/blob/19e39796863c1176f6c809b50c0abe05e82cb0cf/Sources/FoundationEssentials/Calendar/Calendar_Gregorian.swift#L225
 // Function taken from https://github.com/sbooth/JulianDayNumber/blob/7e963305ab2100c474cb5f2fe08b8e4a540bfe93/Sources/JulianDayNumber/GregorianCalendar.swift
 func getGregorianDateComponents(_ date: any AbsoluteDateProtocol) -> DateComponents {
-    if let absoluteCF = date as? CFAbsoluteDate {
+    if let absoluteCF = date as? (any CFDateProtocol) {
         guard absoluteCF.isPositiveLeapSecond == .zero else {
             let newDate = absoluteCF - .seconds(1)
             var components = getGregorianDateComponents(newDate)
@@ -84,7 +85,7 @@ func getGregorianDateComponents(_ date: any AbsoluteDateProtocol) -> DateCompone
     return components
 }
 
-private func getGregorianDateComponents(JD: Int, time: Duration) -> DateComponents {
+private func getGregorianDateComponents(JD: Int, time: BigDuration) -> DateComponents {
     let recurrenceCycle = (years: 400, days: 146097)
     
     // JDN values greater than maxJD cause arithmetic overflow
@@ -117,7 +118,9 @@ private func getGregorianDateComponents(JD: Int, time: Duration) -> DateComponen
         Y -= cycles * recurrenceCycle.years
     }
     
-    let (seconds, attoseconds) = time.timeComponents
+    let (seconds, _) = time.timeComponents
+    let (nanoseconds, _) = time.timeNanoseconds
+    
     let result = multiplediv(seconds, [3600, 60, 1])
     let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
     
@@ -125,5 +128,5 @@ private func getGregorianDateComponents(JD: Int, time: Duration) -> DateComponen
     let year = Y >= 1 ? Y : -Y + 1
 
     return DateComponents(era: era, year: year, month: M, day: D,
-                          hour: hour, minute: minute, second: second, nanosecond: Int(attoseconds / 1_000_000_000))
+                          hour: hour, minute: minute, second: second, nanosecond: Int(nanoseconds))
 }

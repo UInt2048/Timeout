@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import BigNum
 
 extension MainView {
     @ViewBuilder
@@ -13,25 +14,25 @@ extension MainView {
         // TODO: Do we need correction for ΔT in tuples as well?
         
         // Clock 1
-        let _ = epochAssert(tuple: CalendarTuple("Sol Solis", "-1", "Airy Mean Time", "23:55:58.001430648"),
+        let _ = epochAssert(tuple: CalendarTuple("Sol Solis", "-1", "Airy Mean Time", "23:55:58.001430061"),
                             generator: getMarsSecondsTuple(date:),
                             julianCF(1873, 10, 17, .zero, hour: 12),
                             gregorianCF(1873, 12, 29, .zero, hour: 12),
                             setDate(1873, 12, 29, hour: 12)
         )
-        let _ = epochAssert(tuple: CalendarTuple("Sol Mercurii", "44,795", "Airy Mean Time", "23:58:36.831360000"),
+        let _ = epochAssert(tuple: CalendarTuple("Sol Mercurii", "44 795", "Airy Mean Time", "23:58:36.831360000"),
                             generator: getMarsSecondsTuple(date:),
                             julianCF(1999, 10, 24, .zero, hour: 0),
                             gregorianCF(2000, 1, 6, .zero, hour: 0),
                             setDate(2000, 1, 6, hour: 0)
         )
-        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000000000"),
+        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44 796", "Airy Mean Time", "00:00:00.000000000"),
                             generator: getMarsSecondsTuple(date:),
                             julianCF(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455050016),
                             gregorianCF(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050016),
                             setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050016)
         )
-        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000008271"),
+        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44 796", "Airy Mean Time", "00:00:00.000008271"),
                             generator: getMarsSecondsTuple(date:),
                             julianCF(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
                             gregorianCF(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
@@ -47,28 +48,28 @@ extension MainView {
                             setDate(1873, 12, 29, hour: 12)
         )
         
-        let _ = epochAssert(tuple: CalendarTuple("Sol Mercurii", "44,795", "Airy Mean Time", "24:38:09.789096454"),
+        let _ = epochAssert(tuple: CalendarTuple("Sol Mercurii", "44 795", "Airy Mean Time", "24:38:09.789096864"),
                             generator: getMarsTuple,
                             julianCF(1999, 10, 24, .zero, hour: 0),
                             gregorianCF(2000, 1, 6, .zero, hour: 0),
                             setDate(2000, 1, 6, hour: 0)
         )
         
-        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000000000"),
+        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44 796", "Airy Mean Time", "00:00:00.000000000"),
                             generator: getMarsTuple,
-                            julianCF(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455050430),
-                            gregorianCF(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050430),
-                            setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050430)
+                            julianCF(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455050016),
+                            gregorianCF(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050016),
+                            setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455050016)
         )
         
-        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000008085"),
+        let _ = epochAssert(tuple: CalendarTuple("Sol Jovis", "44 796", "Airy Mean Time", "00:00:00.000008499"),
                             generator: getMarsTuple,
                             julianCF(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
                             gregorianCF(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
                             setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515)
         )
         
-        let dTT: Duration = .milliseconds(32184)
+        let dTT: BigDuration = .milliseconds(32184)
         
         // Mars sol date
         // A sol is 24 hours, 39 minutes, and 35.24409 seconds
@@ -81,7 +82,6 @@ extension MainView {
                              generator: getMarsSecondsTuple),
                     delta: dTT,
                     absoluteTAI: nowTAI,
-                    rate: 1 / solDayRatio,
                     identifier: "marsseconds")
         
         // Mars sol date
@@ -91,44 +91,10 @@ extension MainView {
                  subtitle: "1 sol = 24 h, 39 min, and 35.24409 sec\n" +
                  epochString(date: julianCF(1999, 10, 24,
                                             hour: 0, minute: 1, second: 25,
-                                            nanosecond: 455050430),
+                                            nanosecond: 455050016),
                              generator: getMarsTuple),
                  delta: dTT,
                  absoluteTAI: nowTAI,
                  identifier: "mars")
-        
-        // Asserts before increased precision
-        /*
-        let _ = epochAssert(tuple: ("Sol Solis", "-1", "Airy Mean Time", "23:55:51.597835972"),
-                            generator: getMarsSecondsTuple(date:),
-                            date: setJulianDate(1873, 10, 17, hour: 12),
-                            date2: setDate(1873, 12, 29, hour: 12)
-        )
-        let _ = epochAssert(tuple: ("Sol Mercurii", "44,795", "Airy Mean Time", "23:58:36.831359863"),
-                            generator: getMarsSecondsTuple(date:),
-                            date: setJulianDate(1999, 10, 24, hour: 0),
-                            date2: setDate(2000, 1, 6, hour: 0)
-        )
-        let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000008106"),
-                            generator: getMarsSecondsTuple(date:),
-                            date: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
-                            date2: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515)
-        )
-        let _ = epochAssert(tuple: ("Sol Solis", "-1", "Airy Mean Time", "24:35:20.012950017"),
-                            generator: getMarsTuple(date:),
-                            date: setJulianDate(1873, 10, 17, hour: 12),
-                            date2: setDate(1873, 12, 29, hour: 12)
-        )
-        let _ = epochAssert(tuple: ("Sol Mercurii", "44,795", "Airy Mean Time", "24:38:09.788950366"),
-                            generator: getMarsTuple(date:),
-                            date: setJulianDate(1999, 10, 24, hour: 0),
-                            date2: setDate(2000, 1, 6, hour: 0)
-        )
-        let _ = epochAssert(tuple: ("Sol Jovis", "44,796", "Airy Mean Time", "00:00:00.000008940"),
-                            generator: getMarsTuple(date:),
-                            date: setJulianDate(1999, 10, 24, hour: 0, minute: 1, second: 25, nanosecond: 455058515),
-                            date2: setDate(2000, 1, 6, hour: 0, minute: 1, second: 25, nanosecond: 455058515)
-        )
-        */
     }
 }

@@ -6,8 +6,9 @@
 //
 
 import Foundation
+import BigNum
 
-func floatdiv(_ x: Double, _ y: Double) -> (q: Double, r: Double) {
+func floatdiv<T: BinaryFloatingPoint>(_ x: T, _ y: T) -> (q: T, r: T) {
     var q1 = (x/y).rounded(.towardZero)
     var r1 = x.truncatingRemainder(dividingBy: y)
     
@@ -19,7 +20,7 @@ func floatdiv(_ x: Double, _ y: Double) -> (q: Double, r: Double) {
     return (q1, r1)
 }
 
-func floatdiv(_ x: Int64, _ y: Int64) -> (q: Int64, r: Int64) {
+func floatdiv<T: BinaryInteger>(_ x: T, _ y: T) -> (q: T, r: T) {
     var (q, r) = x.quotientAndRemainder(dividingBy: y)
     if r < 0 {
         r += y
@@ -29,8 +30,8 @@ func floatdiv(_ x: Int64, _ y: Int64) -> (q: Int64, r: Int64) {
     return (q, r)
 }
 
-func multiplediv(_ x: Double, _ y: [Double]) -> [Double] {
-    var result: [Double] = []
+func multiplediv<T: BinaryFloatingPoint>(_ x: T, _ y: [T]) -> [T] {
+    var result: [T] = []
     var remainder = x
     for d in y {
         let (q, r) = floatdiv(remainder, d)
@@ -42,8 +43,8 @@ func multiplediv(_ x: Double, _ y: [Double]) -> [Double] {
     return result
 }
 
-func multiplediv(_ x: Int64, _ y: [Int64]) -> [Int64] {
-    var result: [Int64] = []
+func multiplediv<T: BinaryInteger>(_ x: T, _ y: [T]) -> [T] {
+    var result: [T] = []
     var remainder = x
     for d in y {
         let (q, r) = floatdiv(remainder, d)
@@ -55,18 +56,21 @@ func multiplediv(_ x: Int64, _ y: [Int64]) -> [Int64] {
     return result
 }
 
-func getFormatter(digits: Int, supress: Bool = false) -> NumberFormatter {
-    let ffloat = NumberFormatter()
-    ffloat.numberStyle = .decimal
-    ffloat.locale = .current
-    ffloat.minimumFractionDigits = digits
-    ffloat.maximumFractionDigits = digits
-    if supress { ffloat.minimumIntegerDigits = 0 }
-    return ffloat
+func format(value: DurationRational, discardFraction: Bool = false) -> String {
+    var string = value.toFloatingPointString()
+    var sign = String(string.removeFirst())
+    sign = (sign == "+") ? "" : sign
+    
+    let num = string.split(separator: ".", maxSplits: 1)
+    let (int, frac) = (String(num[0]), String(num[1]))
+    let splitInt = int.splitEnd(toLength: 3).joined(separator: " ")
+    let splitFrac = frac.splitStart(toLength: 3).joined(separator: " ")
+    
+    return discardFraction ? "\(sign)\(splitInt)" : "\(sign)\(splitInt).\(splitFrac)"
 }
 
-func format(value: any Numeric, digits: Int = 0, supress: Bool = false) -> String {
-    getFormatter(digits: digits, supress: supress).string(for: value)!
+func format<T: BinaryInteger>(value: T) -> String {
+    format(value: DurationRational(value), discardFraction: true)
 }
 
 func formatDate(formatter: DateFormatter, date: CFAbsoluteDate, args: [String]) -> [String] {
@@ -83,6 +87,8 @@ func timeFormatter(hour: Int, minute: Int, second: Int, nanosecond: Int) -> Stri
 }
 
 func roundedTimeFormatter(string: String, digits precision: Int) -> String {
+    precondition(precision <= 9)
+    
     let a = string.split(separator: ".")
     let fraction = Double(a[1])!
     if fraction == 0 {
@@ -125,7 +131,7 @@ func getTAICalendar(absoluteTAI: any AbsoluteDateProtocol, identifier: Calendar.
     return calendar
 }
 
-func uptime<T: AbsoluteDateProtocol>(reference: T) -> Duration {
+func uptime<T: AbsoluteDateProtocol>(reference: T) -> BigDuration {
     var boottime = timeval()
     var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
     var size = MemoryLayout<timeval>.stride
@@ -142,11 +148,11 @@ func gregorianLeapYear(_ Y: Int) -> Bool {
     mod(Y, 100) == 0 ? mod(Y, 400) == 0 : mod(Y, 4) == 0
 }
 
-typealias IntervalRemainder = (days: Int64, remainder: Duration)
+typealias IntervalRemainder = (days: DurationInteger, remainder: BigDuration)
 
 private func getIntervalRemainder(_ date: any AbsoluteDateProtocol) -> IntervalRemainder {
     switch date {
-    case let absoluteCF as CFAbsoluteDate:
+    case let absoluteCF as any CFDateProtocol:
         let (days, remainder) = absoluteCF /!? .seconds(86400)
         return (days, remainder)
     case let absoluteTAI as TAIAbsoluteDate:
@@ -158,9 +164,9 @@ private func getIntervalRemainder(_ date: any AbsoluteDateProtocol) -> IntervalR
 }
 
 // Epoch is JD 0 (January 1, 4713 BC) at 12:00:00
-func getJDNDuration(_ date: any AbsoluteDateProtocol) -> Duration {
+func getJDNDuration(_ date: any AbsoluteDateProtocol) -> BigDuration {
     switch date {
-    case let absoluteCF as CFAbsoluteDate:
+    case let absoluteCF as any CFDateProtocol:
         return absoluteCF -!? .seconds(-211845067200)
     case let absoluteTAI as TAIAbsoluteDate:
         return absoluteTAI -? .seconds(-211845067200)
@@ -171,7 +177,7 @@ func getJDNDuration(_ date: any AbsoluteDateProtocol) -> Duration {
 
 func getJulianDayNumber(_ date: any AbsoluteDateProtocol) -> IntervalRemainder {
     switch date {
-    case let absoluteCF as CFAbsoluteDate:
+    case let absoluteCF as any CFDateProtocol:
         return getIntervalRemainder(absoluteCF -! .seconds(-211845067200))
     case let absoluteTAI as TAIAbsoluteDate:
         return getIntervalRemainder(absoluteTAI - .seconds(-211845067200))
@@ -181,9 +187,9 @@ func getJulianDayNumber(_ date: any AbsoluteDateProtocol) -> IntervalRemainder {
 }
 
 // Epoch is November 17, 1858 at 00:00:00
-func getMJDDuration(_ date: any AbsoluteDateProtocol) -> Duration {
+func getMJDDuration(_ date: any AbsoluteDateProtocol) -> BigDuration {
     switch date {
-    case let absoluteCF as CFAbsoluteDate:
+    case let absoluteCF as any CFDateProtocol:
         return absoluteCF -!? .seconds(-4485024000)
     case let absoluteTAI as TAIAbsoluteDate:
         return absoluteTAI -? .seconds(-4485024000)
@@ -194,7 +200,7 @@ func getMJDDuration(_ date: any AbsoluteDateProtocol) -> Duration {
 
 func getModifiedJulianDayNumber(_ date: any AbsoluteDateProtocol) -> IntervalRemainder {
     switch date {
-    case let absoluteCF as CFAbsoluteDate:
+    case let absoluteCF as any CFDateProtocol:
         return getIntervalRemainder(absoluteCF -! .seconds(-4485024000))
     case let absoluteTAI as TAIAbsoluteDate:
         return getIntervalRemainder(absoluteTAI - .seconds(-4485024000))
@@ -203,11 +209,7 @@ func getModifiedJulianDayNumber(_ date: any AbsoluteDateProtocol) -> IntervalRem
     }
 }
 
-func mod(_ n: Int, _ m: Int) -> Int {
-    return ((n % m) + m) % m
-}
-
-func mod(_ n: Int64, _ m: Int64) -> Int64 {
+func mod<T: BinaryInteger>(_ n: T, _ m: T) -> T {
     return ((n % m) + m) % m
 }
 
@@ -259,22 +261,6 @@ func epochLabel(reference: CFAbsoluteDate,
     return "Time \(reference < date ? "to" : "since") \(localTuple.toString(hideMidnight: true))"
 }
 
-
-func format(duration: Duration) -> String {
-    let (s, a) = duration.components
-    let n = a / 1_000_000_000
-    let seconds = "\(s) second\(s == 1 ? "" : "s")"
-    let nanoseconds = "\(format(value: n)) nanosecond\(a == 1_000_000_000 ? "" : "s")"
-    
-    if a == 0 {
-        return seconds
-    }
-    if s == 0 {
-        return nanoseconds
-    }
-    return "\(seconds), \(nanoseconds)"
-}
-
 enum ComponentsSource {
     case mars
     case marsSeconds
@@ -310,9 +296,14 @@ func getComponents(_ date: any AbsoluteDateProtocol, componentsSource: Component
         switch date {
         case let absoluteCF as CFAbsoluteDate:
             return calendar.dateComponents(in: TimeZone.GMT, from: absoluteCF.closestDate)
+        case let absoluteOffset as OffsetAbsoluteDate:
+            components = calendar.dateComponents(in: TimeZone.GMT,
+                                                 from: absoluteOffset.closestDate.addingTimeInterval(absoluteOffset.offset.closestTimeInterval))
+            components.timeZone = TimeZone.offset(seconds: absoluteOffset.offset)
+            return components
         case let absoluteTAI as TAIAbsoluteDate:
             components = calendar.dateComponents(in: TimeZone.GMT,
-                                                 from: absoluteTAI.closestDate.addingTimeInterval(DeltaT.global.getDTAI(date: absoluteTAI).nearestTimeInterval))
+                                                 from: absoluteTAI.closestDate.addingTimeInterval(DeltaT.global.getDTAI(date: absoluteTAI).closestTimeInterval))
             components.timeZone = TimeZone.TAI(date: absoluteTAI)
             return components
         default:

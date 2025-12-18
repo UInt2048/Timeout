@@ -54,10 +54,10 @@ extension MainView {
         
         // Local time
         let offset = TimeZone.current.secondsFromGMT(for: nowCF.closestDate)
-        CFClock(title: "Current local time",
-                subtitle: "Now, adjusted to your time zone",
-                delta: .seconds(offset),
-                absoluteCF: nowCF)
+        OffsetClock(title: "Current local time",
+                    subtitle: "Now, adjusted to your time zone",
+                    delta: .zero,
+                    absoluteOffset: nowCF.asOffset(.seconds(offset)))
         
         // Overflow
         CFClock(title: "2³² non-leap seconds earlier",

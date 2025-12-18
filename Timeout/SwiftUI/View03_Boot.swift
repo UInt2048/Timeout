@@ -14,19 +14,18 @@ extension MainView {
         CFClock(title: "Boot time",
                 subtitle: "Time of last boot",
                 delta: -uptime(reference: nowCF),
-                absoluteCF: nowCF,
-                rate: 0)
+                absoluteCF: nowCF)
         
         // System time
         CFClock(title: "System time",
                 subtitle: "Time not asleep since last boot",
-                interval: Duration(machTicks: mach_absolute_time()),
+                interval: BigDuration(machTicks: mach_absolute_time()),
                 absoluteCF: nowCF,
                 observesLeap: false)
         // Continuous time
         CFClock(title: "Continuous time",
                 subtitle: "Time since last boot + clock drift",
-                interval: Duration(machTicks: mach_continuous_time()),
+                interval: BigDuration(machTicks: mach_continuous_time()),
                 absoluteCF: nowCF,
                 observesLeap: false)
         

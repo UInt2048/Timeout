@@ -8,6 +8,7 @@
 // Swift port of DateBabylon.ts
 
 import Foundation
+import BigNum
 
 fileprivate let one_day: TimeInterval = 86400
 
@@ -20,7 +21,7 @@ fileprivate extension AbsoluteDateProtocol {
         getGregorianDateComponents(self).month!
     }
 
-    func getDays() -> Int64 {
+    func getDays() -> DurationInteger {
         self.timeComponents.seconds / 86400
     }
 }
@@ -200,7 +201,7 @@ func getNewMoonComputusDates(_ year: Int) -> [CFAbsoluteDate] {
 }
 
 // Return new moons in day of year units
-func getNewMoonComputusDayOfYear(_ year: Int) -> [Int64] {
+func getNewMoonComputusDayOfYear(_ year: Int) -> [DurationInteger] {
     var moons: [CFAbsoluteDate] = getNewMoonComputusDates(year)
     
     for i in 1 ..< moons.count - 1 {
@@ -212,7 +213,7 @@ func getNewMoonComputusDayOfYear(_ year: Int) -> [Int64] {
   
     moons.removeLast() // last moon needed for 31-fixing is now unnecessary
 
-    var moonDays: [Int64] = []
+    var moonDays: [DurationInteger] = []
     for i in 0 ..< moons.count {
         moonDays.append(moons[i].getDays() - moons[0].getDays())
     }

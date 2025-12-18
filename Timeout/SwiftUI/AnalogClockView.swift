@@ -9,29 +9,16 @@
 
 import SwiftUI
 internal import Combine
+import BigNum
 
-typealias CFClockView = AnalogClockView<CFAbsoluteDate>
-typealias TAIClockView = AnalogClockView<TAIAbsoluteDate>
-
-struct AnalogClockView<AbsoluteDate: AbsoluteDateProtocol>: View {
-    
-    typealias AnalogClockCallback = (AbsoluteDate) -> Void
+struct AnalogClockView: View {
     
     @Binding var foregroundColor: Color
-    @State public var delta: Duration = .zero
-    @State public var shouldTick: Bool = true
-    @State public var rate: Double = 1
+    @State public var delta: BigDuration = .zero
     @State public var smoothSeconds: Bool = true
-    @State public var componentsSource: ComponentsSource = .earth
+    @Binding public var components: DateComponents
     
-    @State private var currentTime: AbsoluteDate = .safeNow()
-    
-    var timer = Timer.publish(every: 1 / 60, on: .main, in: .common).autoconnect()
-    var onUpdateTime: AnalogClockCallback? = nil
-    
-    func getComponents(date: AbsoluteDate) -> (hour: Double, minute: Double, second: Double) {
-        let components = Timeout.getComponents(date, componentsSource: componentsSource)
-        //print((components, AbsoluteDate.Type.self, componentsSource))
+    func getTuple(components: DateComponents) -> (hour: Double, minute: Double, second: Double) {
         var hour = Double(components.hour ?? 0)
         var minute = Double(components.minute ?? 0)
         var second = Double(components.second ?? 0)
@@ -63,7 +50,7 @@ struct AnalogClockView<AbsoluteDate: AbsoluteDateProtocol>: View {
             
             let center = CGPoint(x: centerX, y: centerY)
             
-            let (hour, minute, second) = getComponents(date: currentTime + delta)
+            let (hour, minute, second) = getTuple(components: components)
             
             // Using this circle for creating the border
             Circle()
@@ -160,19 +147,33 @@ struct AnalogClockView<AbsoluteDate: AbsoluteDateProtocol>: View {
                 .position(center)
         }
         .aspectRatio(1, contentMode: .fit)
-        .onReceive(timer) { time in
-            let oldTime = currentTime
-            currentTime = .safeNow()
-            let adjust = closeMult(currentTime - oldTime, 1 - rate)
-            delta -= adjust
-            onUpdateTime?(currentTime + delta)
-        }
     }
 }
 
-struct AnalogClockView_Previews: PreviewProvider {
-    static var previews: some View {
-        TAIClockView(foregroundColor: .constant(.red), rate: 1)
-            .frame(width: 500, height: 800)
+struct AnalogClockPreviewWrapper: View {
+    let timer = Timer.publish(every: 1/60, on: .main, in: .common).autoconnect()
+    @State private var date = TAIAbsoluteDate.safeNow()
+
+    var body: some View {
+        let source = ComponentsSource(identifier: Calendar.Identifier.iso8601)
+        
+        let color = Binding<Color>(get: {
+            getThemeColor(date: date,
+                          componentsSource: source)
+        }, set: {_ in })
+        
+        let components = Binding<DateComponents>(
+            get: { getComponents(date, componentsSource: .earth) },
+            set: { _ in }
+        )
+
+        AnalogClockView(foregroundColor: color, components: components)
+            .onReceive(timer) { _ in
+                date = TAIAbsoluteDate.safeNow()
+            }
     }
+}
+
+#Preview {
+    AnalogClockPreviewWrapper()
 }

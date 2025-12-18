@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import BigNum
 
 // Seconds since March 1, 0, 00:00:00 UTC in Julian calendar
 let julianCFStart = CFAbsoluteDate(absoluteCF: .seconds(-63140515200), isPositiveLeapSecond: .zero)
@@ -19,7 +20,7 @@ public func julianCF(_ year: Int64, _ month: Int64, _ day: Int64,
 }
 
 func julianCF(_ year: Int64, _ month: Int64, _ day: Int64,
-              _ isPositiveLeapSecond: Duration,
+              _ isPositiveLeapSecond: BigDuration,
               hour: Int64 = 0, minute: Int64 = 0, second: Int64 = 0, nanosecond: Int64 = 0) -> CFAbsoluteDate {
     let (group, groupRemainder) = floatdiv(year, 4)
     
@@ -34,7 +35,7 @@ func julianCF(_ year: Int64, _ month: Int64, _ day: Int64,
 }
 
 func getJulianDateComponents(_ date: any AbsoluteDateProtocol) -> DateComponents {
-    if let absoluteCF = date as? CFAbsoluteDate {
+    if let absoluteCF = date as? (any CFDateProtocol) {
         guard absoluteCF.isPositiveLeapSecond == .zero else {
             let newDate = absoluteCF - .seconds(1)
             var components = getGregorianDateComponents(newDate)
@@ -43,12 +44,12 @@ func getJulianDateComponents(_ date: any AbsoluteDateProtocol) -> DateComponents
         }
     }
     
-    var days: Int64, time: Duration
+    var days: DurationInteger, time: BigDuration
     
     switch date {
-    case let absoluteCF as CFAbsoluteDate:
+    case let absoluteCF as any CFDateProtocol:
         let epoch: CFAbsoluteDuration = julianCFStart +!? .seconds(365 * 86400)
-        (days, time) = (absoluteCF -! epoch) /!? .seconds(86400)
+        (days, time) = (absoluteCF -! epoch as (any AbsoluteDateProtocol)) /!? .seconds(86400)
     case let absoluteTAI as TAIAbsoluteDate:
         let epoch: TAIAbsoluteDuration = julianTAIStart +? .seconds(365 * 86400)
         (days, time) = (absoluteTAI - epoch) /? .seconds(86400)
@@ -59,15 +60,17 @@ func getJulianDateComponents(_ date: any AbsoluteDateProtocol) -> DateComponents
     return getJulianDateComponents(days: days, time: time)
 }
 
-private func getJulianDateComponents(days: Int64, time: CFAbsoluteDuration) -> DateComponents {
+private func getJulianDateComponents(days: DurationInteger, time: CFAbsoluteDuration) -> DateComponents {
     var (group, day) = floatdiv(days, 1461)
 
-    let (seconds, attoseconds) = time.timeComponents
+    let (seconds, _) = time.timeComponents
+    let (nanoseconds, _) = time.timeNanoseconds
+    
     let result = multiplediv(seconds, [3600, 60, 1])
     let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
     
-    let years: [Int64] = [365, 365, 366, 365]
-    var year: Int64 = group * 4
+    let years: [DurationInteger] = [365, 365, 366, 365]
+    var year: DurationInteger = group * 4
     
     for numDays in years {
         if day - numDays >= 0 {
@@ -78,10 +81,10 @@ private func getJulianDateComponents(days: Int64, time: CFAbsoluteDuration) -> D
         }
     }
     
-    let isLeapYear: Int64 = mod(year, 4) == 2 ? 1 : 0
+    let isLeapYear: DurationInteger = mod(year, 4) == 2 ? 1 : 0
     let daysSinceYearStart = day
     
-    let months: [Int64] = [31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31, 28 + isLeapYear]
+    let months: [DurationInteger] = [31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31, 28 + isLeapYear]
     
     var month = 1
     year += 1
@@ -96,7 +99,9 @@ private func getJulianDateComponents(days: Int64, time: CFAbsoluteDuration) -> D
         }
     }
     
-    let yearDayOfWeek = mod(2 + 5 * mod(year - 1, 4) + 3 * (year - 1), 7)
+    let y1 = 5 * mod(year - 1, 4)
+    let y2 = 3 * (year - 1)
+    let yearDayOfWeek = mod(2 + y1 + y2, 7)
     let weekday = mod(yearDayOfWeek + daysSinceYearStart, 7) + 1
     
     let era = year >= 1 ? 1 : 0
@@ -104,6 +109,6 @@ private func getJulianDateComponents(days: Int64, time: CFAbsoluteDuration) -> D
     
     return DateComponents(era: era, year: Int(year), month: month, day: Int(day),
                           hour: hour, minute: minute, second: second,
-                          nanosecond: Int(attoseconds / 1_000_000_000),
+                          nanosecond: Int(nanoseconds),
                           weekday: Int(weekday))
 }

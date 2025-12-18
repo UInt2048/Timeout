@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import BigNum
 
 struct CalendarTuple: CustomStringConvertible {
     let weekday: String
@@ -23,7 +24,7 @@ struct CalendarTuple: CustomStringConvertible {
     func toString(hideMidnight: Bool = false) -> String {
         var ret = "\(self.weekday), \(self.day) \(self.month)"
         if !hideMidnight || self.time != timeFormatter(hour: 0, minute: 0, second: 0, nanosecond: 0) {
-            ret += " @ \(roundedTimeFormatter(string: self.time, digits: 6))"
+            ret += " @ \(roundedTimeFormatter(string: self.time, digits: 9))"
         }
         return ret
     }
@@ -35,8 +36,11 @@ struct CalendarTuple: CustomStringConvertible {
 
 func getCalendarTuple(date: any AbsoluteDateProtocol, identifier: Calendar.Identifier) -> CalendarTuple {
     let components = getComponents(date, componentsSource: .earth, identifier: identifier)
+    return getCalendarTuple(components: components, identifier: identifier)
+}
+
+func getCalendarTuple(components: DateComponents, identifier: Calendar.Identifier) -> CalendarTuple {
     let mandatory = tupleMandatoryFormat(components: components)
-    
     let calendar = getUTCCalendar(identifier: identifier)
     
     let months = calendar.monthSymbols
@@ -132,9 +136,9 @@ func getMayanTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
     let mandatory = tupleMandatoryFormat(components: getComponents(date, componentsSource: .earth))
     
     // Seconds since August 11, -3113 in Gregorian calendar
-    let mayan: Duration = date as! CFAbsoluteDate -!? .seconds(-161363059200)
-    let days: [Int64] = [2880000, 144000, 7200, 360, 20, 1]
-    let divisors: [Int64] = days.map { $0 * Int64(86400) }
+    let mayan: BigDuration = date as! CFAbsoluteDate -!? .seconds(-161363059200)
+    let days: [DurationInteger] = [2880000, 144000, 7200, 360, 20, 1]
+    let divisors: [DurationInteger] = days.map { $0 * DurationInteger(86400) }
     let components = multiplediv(mayan.timeComponents.seconds, divisors)
     let out = components[0...(divisors.count - 1)]
         .map{ String(format: "%02d", Int($0)) }

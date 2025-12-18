@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import BigNum
+internal import RealModule
 
 extension Bool {
     var intValue: Int {
@@ -20,6 +22,37 @@ extension Collection {
     }
 }
 
+extension String {
+    func splitStart(toLength length: Int) -> [Substring] {
+        var substrings: [Substring] = []
+        var remainingString = self[...]
+
+        while true {
+            let prefix = remainingString.prefix(length)
+            if prefix.count == 0 { break }
+            substrings.append(prefix)
+            remainingString = remainingString.dropFirst(length)
+        }
+
+        return substrings
+    }
+    
+    func splitEnd(toLength length: Int) -> [Substring] {
+        var substrings: [Substring] = []
+        var remainingString = self[...]
+      
+        while true {
+            let prefix = remainingString.suffix(length)
+            if prefix.count == 0 { break }
+            substrings.insert(prefix, at: 0)
+            remainingString = remainingString.dropLast(length)
+        }
+      
+        return substrings
+    }
+}
+
+
 extension TimeZone {
     static var GMT: TimeZone {
         if #available(macOS 13, iOS 16, tvOS 16, watchOS 9, *) {
@@ -28,8 +61,12 @@ extension TimeZone {
         return TimeZone(secondsFromGMT: 0)!
     }
     
+    static func offset(seconds: BigDuration) -> TimeZone {
+        return TimeZone(secondsFromGMT: Int(seconds.timeComponents.seconds))!
+    }
+    
     static func TAI(date: any AbsoluteDateProtocol) -> TimeZone {
-        return TimeZone(secondsFromGMT: Int(DeltaT.global.getDTAI(date: TAIAbsoluteDate(date)).timeComponents.seconds))!
+        return offset(seconds: DeltaT.global.getDTAI(date: TAIAbsoluteDate(date)))
     }
 }
 
@@ -56,35 +93,14 @@ extension Int {
     }
 }
 
-import UInt128
-
-public typealias DurationComponents = (seconds: Int64, attoseconds: Int64)
-
-public extension Duration {
-    init(secondsComponent: Int64, nanoseconds: Int64) {
-        self.init(secondsComponent: secondsComponent, attosecondsComponent: 1_000_000_000 * nanoseconds)
-    }
-    
-    init(machTicks: UInt64) {
-        let attoseconds: Int128 = Int128(1_000_000_000) * Int128(machTicks) *
-            Int128(DeltaT.global.timebase_info.numer) / Int128(DeltaT.global.timebase_info.denom)
-        self.init(attoseconds: attoseconds)
-    }
-    
-    /// The composite components of the `Duration`.
-    ///
-    /// This is intended for facilitating conversions to existing time types. The
-    /// attoseconds value will not exceed 1e18 or be lower than 0.
-
-    var timeComponents: DurationComponents {
-        var (seconds, attoseconds) = self.components
-        
-        if attoseconds < 0 {
-            seconds -= 1
-            attoseconds += 1_000_000_000_000_000_000
+extension RationalType {
+    public var asMixedCorrected: (IntType, Self) {
+        var (q, r) = self.asMixed
+        if r < .zero {
+            q -= 1
+            r += 1
         }
-        
-        return (seconds, attoseconds)
+        return (q, r)
     }
 }
 

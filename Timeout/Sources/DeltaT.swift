@@ -7,6 +7,7 @@
 
 import Foundation
 @preconcurrency private import SwiftCSV
+import BigNum
 
 enum DUT1Source: String {
     /// Final IERS Bulletin B values
@@ -46,10 +47,10 @@ class DeltaT {
     private let dUT1CSV: CSV<Enumerated>
     
     // Does not change: TT - TAI = 32.184 s
-    private let TTOffsetFromTAI: Duration = .seconds(32) + .milliseconds(184)
+    private let TTOffsetFromTAI: BigDuration = .seconds(32) + .milliseconds(184)
     
     // Parser for DUT1 CSV to help constructor
-    private typealias DUT1Row = (absoluteCF: CFAbsoluteDate, dUT1: Duration, source: DUT1Source)
+    private typealias DUT1Row = (absoluteCF: CFAbsoluteDate, dUT1: BigDuration, source: DUT1Source)
     private static func parseDUT1Row(row: [String]) -> DUT1Row {
         return (absoluteCF: CFAbsoluteDate(absoluteCF: .seconds(Int64(row[0])!), isPositiveLeapSecond: .zero),
                 dUT1: .nanoseconds(Int64(row[1])!),
@@ -110,13 +111,13 @@ class DeltaT {
 }
 
 extension DeltaT {
-    private func parseDUT1Row(index: Int64) -> DUT1Row {
-        return DeltaT.parseDUT1Row(row: dUT1CSV.rows[Int(index)])
+    private func parseDUT1Row(index: Int) -> DUT1Row {
+        return DeltaT.parseDUT1Row(row: dUT1CSV.rows[index])
     }
     
     // DTAI = TAI - UTC
     // Equals count of positive leap seconds minus negative leap seconds exactly
-    func getDTAI(date: CFAbsoluteDate) -> Duration {
+    func getDTAI(date: CFAbsoluteDate) -> BigDuration {
         precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteCF, { date.description }())
         precondition(date <= leapSecondRange.end, { date.description }())
         
@@ -128,7 +129,7 @@ extension DeltaT {
     
     // DTAI = TAI - UTC
     // Equals count of positive leap seconds minus negative leap seconds exactly
-    func getDTAI(date: TAIAbsoluteDate) -> Duration {
+    func getDTAI(date: TAIAbsoluteDate) -> BigDuration {
         precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteTAI, { date.description }())
         precondition(date <= TAIAbsoluteDate(absoluteCF: leapSecondRange.end), { date.description }())
         
@@ -139,7 +140,7 @@ extension DeltaT {
     }
     
     // DUT1 = UT1 - UTC
-    func getDUT1(date: CFAbsoluteDate) -> (duration: Duration, source: DUT1Source) {
+    func getDUT1(date: CFAbsoluteDate) -> (duration: BigDuration, source: DUT1Source) {
         guard (date >= dUT1DataRange.begin && date <= dUT1DataRange.end) else {
             // UTC is a sufficient estimate of UT1 if we have no other information
             return (.zero, .leapSecond)
@@ -148,7 +149,7 @@ extension DeltaT {
     }
     
     // DTT = TT - UTC
-    func getDTT(date: CFAbsoluteDate) -> Duration {
+    func getDTT(date: CFAbsoluteDate) -> BigDuration {
         guard (date >= DeltaT.prolepticLeapSeconds.first!.absoluteCF && date <= leapSecondRange.end) else {
             return extrapolateDeltaT(date: date)
         }
@@ -158,7 +159,7 @@ extension DeltaT {
     }
 
     // ΔT = TT - UT1
-    func getDeltaT(date: CFAbsoluteDate) -> (duration: Duration, source: DUT1Source) {
+    func getDeltaT(date: CFAbsoluteDate) -> (duration: BigDuration, source: DUT1Source) {
         let dTT = getDTT(date: date)
         var (dUT1, source) = getDUT1(date: date)
         
@@ -173,63 +174,61 @@ extension DeltaT {
 }
 
 extension DeltaT {
-    private func getProlepticDTAI(date: CFAbsoluteDate) -> Duration {
+    private func getProlepticDTAI(date: CFAbsoluteDate) -> BigDuration {
         precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteCF, { date.description }())
         precondition(date < leapSecondRange.begin, { date.description }())
         
         let index: Int = DeltaT.prolepticLeapSeconds.firstIndex { $0.absoluteCF > date } ?? DeltaT.prolepticLeapSeconds.count
-        let observedSeconds: Duration = DeltaT.prolepticLeapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
+        let observedSeconds: BigDuration = DeltaT.prolepticLeapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
         return observedSeconds + DeltaT.prolepticStartingDTAI
     }
     
-    private func getCurrentDTAI(date: CFAbsoluteDate) -> Duration {
+    private func getCurrentDTAI(date: CFAbsoluteDate) -> BigDuration {
         precondition(date >= leapSecondRange.begin, { date.description }())
         precondition(date <= leapSecondRange.end, { date.description }())
         
         let index: Int = leapSeconds.firstIndex { $0.absoluteCF > date } ?? leapSeconds.count
-        let observedSeconds: Duration = leapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
+        let observedSeconds: BigDuration = leapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
         return observedSeconds + .seconds(10)
     }
     
-    private func getProlepticDTAI(date: TAIAbsoluteDate) -> Duration {
+    private func getProlepticDTAI(date: TAIAbsoluteDate) -> BigDuration {
         precondition(date >= DeltaT.prolepticLeapSeconds.first!.absoluteTAI, { date.description }())
         precondition(date < TAIAbsoluteDate(absoluteCF: leapSecondRange.begin), { date.description }())
         
         let index: Int = DeltaT.prolepticLeapSeconds.firstIndex { $0.absoluteTAI > date } ?? DeltaT.prolepticLeapSeconds.count
-        let observedSeconds: Duration = DeltaT.prolepticLeapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
+        let observedSeconds: BigDuration = DeltaT.prolepticLeapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
         return observedSeconds + DeltaT.prolepticStartingDTAI
     }
     
-    private func getCurrentDTAI(date: TAIAbsoluteDate) -> Duration {
+    private func getCurrentDTAI(date: TAIAbsoluteDate) -> BigDuration {
         precondition(date >= TAIAbsoluteDate(absoluteCF: leapSecondRange.begin), { date.description }())
         precondition(date <= TAIAbsoluteDate(absoluteCF: leapSecondRange.end), { date.description }())
         
         let index: Int = leapSeconds.firstIndex { $0.absoluteTAI > date } ?? leapSeconds.count
-        let observedSeconds: Duration = leapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
+        let observedSeconds: BigDuration = leapSeconds[0 ..< index].map{ $0.duration }.reduce(.zero, +)
         return observedSeconds + .seconds(10)
     }
     
-    private func getDUT1FromData(date: CFAbsoluteDate) -> (duration: Duration, source: DUT1Source) {
+    // Warning: DUT1 during a leap second is treated equal to the value after the leap second
+    private func getDUT1FromData(date: CFAbsoluteDate) -> (duration: BigDuration, source: DUT1Source) {
         precondition(date >= dUT1DataRange.begin, { date.description }())
         precondition(date <= dUT1DataRange.end, { date.description }())
-        
-        // It's arguably meaningless to ask what DUT1 is during a leap second
-        precondition(date.isPositiveLeapSecond == .zero)
         
         let seconds = date.representation.timeComponents.seconds
         
         // Rows are equally spaced, so we can just compute the row number
-        let firstRowTime: Int64 = parseDUT1Row(index: 0).absoluteCF.timeComponents.seconds
-        let secondRowTime: Int64 = parseDUT1Row(index: 1).absoluteCF.timeComponents.seconds
-        let rowIndex: Int64 = (seconds - firstRowTime) / (secondRowTime - firstRowTime)
+        let firstRowTime: DurationInteger = parseDUT1Row(index: 0).absoluteCF.timeComponents.seconds
+        let secondRowTime: DurationInteger = parseDUT1Row(index: 1).absoluteCF.timeComponents.seconds
+        let rowIndex: DurationInteger = (seconds - firstRowTime) / (secondRowTime - firstRowTime)
         
         precondition(rowIndex >= 0 && rowIndex < dUT1CSV.rows.count)
         
-        let row = parseDUT1Row(index: rowIndex)
+        let row = parseDUT1Row(index: Int(rowIndex))
         return (row.dUT1, row.source)
     }
     
-    private func extrapolateDeltaT(date: any AbsoluteDateProtocol) -> Duration {
+    private func extrapolateDeltaT(date: any AbsoluteDateProtocol) -> BigDuration {
         // If we don't have any data, use polynomial extrapolation
         let u = (getGregorianDateComponents(date).year! - 1820) / 100
         return .seconds(32 * u * u) - .seconds(20)
@@ -313,7 +312,7 @@ extension DeltaT {
         LeapSecond(gregorianCF(1971, 7, 1, .zero, hour: 0), duration: .seconds(1)), // DTAI = 10
     ]
     
-    static var prolepticStartingDTAI: Duration {
+    static var prolepticStartingDTAI: BigDuration {
         .seconds(10) - DeltaT.prolepticLeapSeconds.map{ $0.duration }.reduce(.zero, +)
     }
     

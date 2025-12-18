@@ -6,66 +6,19 @@
 //
 
 import Foundation
+import BigNum
 
-public typealias POSIXDuration = Duration
-public typealias CFAbsoluteDuration = Duration
+public typealias CFAbsoluteDuration = BigDuration
 
-public protocol AbsoluteDateProtocol: Comparable, Equatable, CustomStringConvertible {
-    var representation: Duration { get }
-    var closestDate: Date { get }
-    var timeComponents: DurationComponents { get }
-    static var zero: Self { get }
-    
-    var posix: POSIXDuration { get }
-    static func posixNonLeap(_ posix: POSIXDuration) -> Self
-    
-    static func unsafeNow() -> Self
-    static func safeNow() -> Self
-    
-    func equals(rhs: Self) -> Bool
-    func difference(rhs: Self) -> Duration
-    func adding(duration: Duration) -> Self
-    func subtracting(duration: Duration) -> Self
-}
-
-public extension AbsoluteDateProtocol {
-    var description: String {
-        getCalendarTuple(date: self, identifier: .iso8601).description
-    }
-}
-
-infix operator +?: AdditionPrecedence
-infix operator -?: AdditionPrecedence
-
-public func ==<T: AbsoluteDateProtocol> (lhs: T, rhs: T) -> Bool {
-    lhs.equals(rhs: rhs)
-}
-
-public func -<T: AbsoluteDateProtocol> (lhs: T, rhs: T) -> Duration {
-    lhs.difference(rhs: rhs)
-}
-
-public func +<T: AbsoluteDateProtocol> (lhs: T, rhs: Duration) -> T {
-    lhs.adding(duration: rhs)
-}
-
-public func -<T: AbsoluteDateProtocol> (lhs: T, rhs: Duration) -> T {
-    lhs.subtracting(duration: rhs)
-}
-
-public func +?<T: AbsoluteDateProtocol> (lhs: T, rhs: Duration) -> Duration {
-    (lhs + rhs).representation
-}
-
-public func -?<T: AbsoluteDateProtocol> (lhs: T, rhs: Duration) -> Duration {
-    (lhs - rhs).representation
+public protocol CFDateProtocol: AbsoluteDateProtocol {
+    var isPositiveLeapSecond: BigDuration { get }
 }
 
 public struct CFAbsoluteDate: Sendable, Comparable, Equatable, CustomStringConvertible {
     public var representation: CFAbsoluteDuration
-    public var isPositiveLeapSecond: Duration
+    public var isPositiveLeapSecond: BigDuration
     
-    public init(absoluteCF representation: CFAbsoluteDuration, isPositiveLeapSecond: Duration) {
+    public init(absoluteCF representation: CFAbsoluteDuration, isPositiveLeapSecond: BigDuration) {
         precondition(isPositiveLeapSecond >= .zero)
         self.representation = representation
         self.isPositiveLeapSecond = isPositiveLeapSecond
@@ -116,8 +69,10 @@ public struct CFAbsoluteDate: Sendable, Comparable, Equatable, CustomStringConve
 }
 
 public extension CFAbsoluteDate {
-    init(posix: POSIXDuration, isPositiveLeapSecond: Duration) {
-        self.init(absoluteCF: posix - .seconds(kCFAbsoluteTimeIntervalSince1970), isPositiveLeapSecond: isPositiveLeapSecond)
+    static let kCFAbsoluteTimeIntervalSince1970: BigDuration = .seconds(978_307_200)
+    
+    init(posix: POSIXDuration, isPositiveLeapSecond: BigDuration) {
+        self.init(absoluteCF: posix - CFAbsoluteDate.kCFAbsoluteTimeIntervalSince1970, isPositiveLeapSecond: isPositiveLeapSecond)
     }
     
     static func posixNonLeap(_ posix: POSIXDuration) -> CFAbsoluteDate {
@@ -125,13 +80,12 @@ public extension CFAbsoluteDate {
     }
     
     var posix: POSIXDuration {
-        representation + .seconds(kCFAbsoluteTimeIntervalSince1970)
+        representation + CFAbsoluteDate.kCFAbsoluteTimeIntervalSince1970
     }
     
     // Be careful, this conversion loses information
     var closestDate: Date {
-        let (seconds, attoseconds) = timeComponents
-        return Date(timeIntervalSinceReferenceDate: Double(seconds) + 1e-18 * Double(attoseconds))
+        return Date(timeIntervalSinceReferenceDate: representation.closestTimeInterval)
     }
     
     static func unsafeNow() -> CFAbsoluteDate {
@@ -143,49 +97,112 @@ public extension CFAbsoluteDate {
 
 // These operators do not respect leap seconds
 
-infix operator +!: AdditionPrecedence
-infix operator -!: AdditionPrecedence
-
-infix operator +!?: AdditionPrecedence
-infix operator -!?: AdditionPrecedence
-
-infix operator ?!: AdditionPrecedence
-
-infix operator /!?: MultiplicationPrecedence
-
 public extension CFAbsoluteDate {
-    static func -! (_ lhs: CFAbsoluteDate, _ rhs: CFAbsoluteDate) -> Duration {
-        lhs.representation - rhs.representation
+    func differenceUnsafe(rhs: CFAbsoluteDate) -> BigDuration {
+        self.representation - rhs.representation
     }
     
-    static func +! (_ lhs: CFAbsoluteDate, _ rhs: Duration) -> CFAbsoluteDate {
-        CFAbsoluteDate(absoluteCF: lhs.representation + rhs, isPositiveLeapSecond: .zero)
+    func addingUnsafe(duration rhs: BigDuration) -> CFAbsoluteDate {
+        CFAbsoluteDate(absoluteCF: self.representation + rhs, isPositiveLeapSecond: .zero)
     }
     
-    static func -! (_ lhs: CFAbsoluteDate, _ rhs: Duration) -> CFAbsoluteDate {
-        CFAbsoluteDate(absoluteCF: lhs.representation - rhs, isPositiveLeapSecond: .zero)
+    func subtractingUnsafe(duration rhs: BigDuration) -> CFAbsoluteDate {
+        CFAbsoluteDate(absoluteCF: self.representation - rhs, isPositiveLeapSecond: .zero)
     }
     
-    static func +!? (_ lhs: CFAbsoluteDate, _ rhs: Duration) -> Duration {
-        (lhs +! rhs).representation
-    }
-    
-    static func -!? (_ lhs: CFAbsoluteDate, _ rhs: Duration) -> Duration {
-        (lhs -! rhs).representation
-    }
-    
-    static func ?! (_ lhs: CFAbsoluteDate, _ rhs: Duration) -> CFAbsoluteDate {
-        CFAbsoluteDate(absoluteCF: lhs.representation, isPositiveLeapSecond: rhs)
-    }
-    
-    static func /!? (_ lhs: CFAbsoluteDate, _ rhs: Duration) -> (q: Int64, r: Duration) {
-        precondition(rhs.timeComponents.attoseconds == 0)
+    func dividingUnsafe(duration rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
+        precondition(rhs.timeComponents.attoseconds == .zero)
         let duration = rhs.timeComponents.seconds
         
-        let (seconds, attoseconds) = lhs.timeComponents
+        let (seconds, attoseconds) = self.timeComponents
         let days = seconds / duration
         let time = mod(seconds, duration)
 
-        return (days, Duration(secondsComponent: time, attosecondsComponent: attoseconds))
+        return (days, BigDuration(seconds: time, attoseconds: attoseconds))
+    }
+}
+
+infix operator ?!: AdditionPrecedence
+
+public extension CFAbsoluteDate {
+    static func ?! (_ lhs: CFAbsoluteDate, _ rhs: BigDuration) -> CFAbsoluteDate {
+        CFAbsoluteDate(absoluteCF: lhs.representation, isPositiveLeapSecond: rhs)
+    }
+}
+
+public extension CFAbsoluteDate {
+    static var distantPast: CFAbsoluteDate {
+        CFAbsoluteDate(absoluteCF: CFAbsoluteDuration(seconds: Int64.min, attoseconds: 0),
+                       isPositiveLeapSecond: .zero)
+    }
+    
+    static var distantFuture: CFAbsoluteDate {
+        CFAbsoluteDate(absoluteCF: CFAbsoluteDuration(seconds: Int64.max, attoseconds: Int64(999_999_999_999_999_999)),
+                       isPositiveLeapSecond: .zero)
+    }
+}
+
+public extension CFAbsoluteDate {
+    var nearLeapSecond: LeapSecond? {
+        let buffer = self - .seconds(43200)
+        return DeltaT.global.leapSeconds.first { $0.absoluteCF > buffer }
+    }
+    
+    var shouldWarnLeapSecond: Bool {
+        guard let leapSecond = nearLeapSecond else {
+            return false
+        }
+        
+        let proximity = leapSecond.absoluteCF - self
+        return proximity > .seconds(-43200) && proximity < .seconds(43200)
+    }
+    
+    static func safeNow() -> CFAbsoluteDate {
+        unsafeNow()
+    }
+}
+
+// Time to account for leap seconds now...
+
+extension CFAbsoluteDate: AbsoluteDateProtocol, CFDateProtocol {
+    init(absoluteTAI: TAIAbsoluteDate) {
+        let unsafeCF = absoluteTAI.representation - DeltaT.global.getDTAI(date: absoluteTAI)
+        
+        // If this is a leap second, this will get the date in the future after the leap second is over
+        let unsafe = CFAbsoluteDate(absoluteCF: unsafeCF, isPositiveLeapSecond: .zero)
+        let roundtrip = TAIAbsoluteDate(absoluteCF: unsafe)
+        
+        // Now we can get the length of the leap second, if there is one, by subtraction
+        let duration = roundtrip.representation - absoluteTAI.representation
+        
+        self.init(absoluteCF: unsafeCF, isPositiveLeapSecond: duration)
+    }
+    
+    public func difference(rhs: CFAbsoluteDate) -> BigDuration {
+        guard self != rhs else {
+            return .zero
+        }
+        
+        return TAIAbsoluteDate(absoluteCF: self) - TAIAbsoluteDate(absoluteCF: rhs)
+    }
+    
+    public func adding(duration rhs: BigDuration) -> CFAbsoluteDate {
+        guard rhs != .zero else {
+            return self
+        }
+        
+        return CFAbsoluteDate(absoluteTAI: TAIAbsoluteDate(absoluteCF: self) + rhs)
+    }
+    
+    public func subtracting(duration rhs: BigDuration) -> CFAbsoluteDate {
+        guard rhs != .zero else {
+            return self
+        }
+        
+        return CFAbsoluteDate(absoluteTAI: TAIAbsoluteDate(absoluteCF: self) - rhs)
+    }
+    
+    public func dividing(duration rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
+        return TAIAbsoluteDate(absoluteCF: self) /? rhs
     }
 }
