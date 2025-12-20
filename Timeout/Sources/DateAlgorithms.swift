@@ -124,14 +124,7 @@ func tupleMandatoryFormat(components: BigDateComponents, identifier: Any? = nil,
 func getUTCCalendar(identifier: Calendar.Identifier? = nil) -> Calendar {
     var calendar = Calendar(identifier: identifier ?? .iso8601) //Calendar.current
     calendar.timeZone = TimeZone.GMT
-    calendar.locale = Locale.autoupdatingCurrent
-    return calendar
-}
-
-func getTAICalendar(absoluteTAI: any AbsoluteDateProtocol, identifier: Calendar.Identifier? = nil) -> Calendar {
-    var calendar = Calendar(identifier: identifier ?? .iso8601) //Calendar.current
-    calendar.timeZone = TimeZone.TAI(date: absoluteTAI)
-    calendar.locale = Locale.autoupdatingCurrent
+    calendar.locale = Locale(identifier: "en_US_POSIX")
     return calendar
 }
 

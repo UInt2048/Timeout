@@ -45,7 +45,7 @@ extension MainView {
         /*Text("01 Muharram [1], 1 AH = 18 July, 622")
             .font(.system(size: 14)).multilineTextAlignment(.center)*/
         
-        CFClock(title: "Indian national calendar",
+        CFClock(title: "Islamic calendar",
                 subtitle: epochString(date: julianCF(622, 5, 15, .zero),
                                       generator: calendarGenerator(identifier: .islamic)),
                 delta: .zero,

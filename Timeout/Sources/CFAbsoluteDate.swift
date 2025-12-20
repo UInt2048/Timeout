@@ -7,6 +7,7 @@
 
 import Foundation
 import BigNum
+import Algorithms
 
 public typealias CFAbsoluteDuration = BigDuration
 
@@ -143,9 +144,10 @@ public extension CFAbsoluteDate {
 }
 
 public extension CFAbsoluteDate {
-    var nearLeapSecond: LeapSecond? {
+    var nearLeapSecond: FastLeapSecond? {
         let buffer = self - .seconds(43200)
-        return DeltaT.global.leapSeconds.first { $0.absoluteCF > buffer }
+        let index = DeltaT.global.leapSeconds.partitioningIndex { $0.absoluteCF > buffer }
+        return DeltaT.global.leapSeconds[safe: index]
     }
     
     var shouldWarnLeapSecond: Bool {

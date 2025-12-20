@@ -56,7 +56,7 @@ struct MainView: View {
     @State public var oldViewsLeft = 0
     @State public var newViewsLeft = 0
     
-    public static let rate: BigDuration = .milliseconds(50)
+    public static let rate: BigDuration = .seconds(durationRational(1, 30))
     private static let runLoopTimer = Timer.publish(every: rate.closestTimeInterval, on: .main, in: .common)
         .autoconnect()
 }

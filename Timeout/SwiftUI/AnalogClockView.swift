@@ -22,10 +22,10 @@ struct AnalogClockView: View {
         var hour = Double(components.hour ?? 0)
         var minute = Double(components.minute ?? 0)
         var second = Double(components.second ?? 0)
-        let nanosecond = 0.0 //Double(components.nanosecond ?? 0)
+        let fraction = Double(components.fraction ?? 0)
         
         if smoothSeconds {
-            second += 1e-9 * nanosecond
+            second += fraction
         }
         minute += (1 / 60) * second
         hour += (1 / 60) * minute

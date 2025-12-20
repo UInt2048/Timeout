@@ -10,6 +10,7 @@
 		481819FC2EF010790000ACF6 /* SwiftCSV in Frameworks */ = {isa = PBXBuildFile; productRef = 481819FB2EF010790000ACF6 /* SwiftCSV */; };
 		48181A092EF01C3D0000ACF6 /* TZDB in Frameworks */ = {isa = PBXBuildFile; productRef = 48181A082EF01C3D0000ACF6 /* TZDB */; };
 		487D01A42EF2C6A00078CA86 /* BigNum in Frameworks */ = {isa = PBXBuildFile; productRef = 487D01A32EF2C6A00078CA86 /* BigNum */; };
+		487F5B2D2EF6212500DF6B1C /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 487F5B2C2EF6212500DF6B1C /* Algorithms */; };
 		4896E4042EF02D3500FA67AD /* TZDB in Frameworks */ = {isa = PBXBuildFile; productRef = 4896E4032EF02D3500FA67AD /* TZDB */; };
 /* End PBXBuildFile section */
 
@@ -34,6 +35,7 @@
 				487D01A42EF2C6A00078CA86 /* BigNum in Frameworks */,
 				4896E4042EF02D3500FA67AD /* TZDB in Frameworks */,
 				481819FC2EF010790000ACF6 /* SwiftCSV in Frameworks */,
+				487F5B2D2EF6212500DF6B1C /* Algorithms in Frameworks */,
 				48181A092EF01C3D0000ACF6 /* TZDB in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -82,6 +84,7 @@
 				48181A082EF01C3D0000ACF6 /* TZDB */,
 				4896E4032EF02D3500FA67AD /* TZDB */,
 				487D01A32EF2C6A00078CA86 /* BigNum */,
+				487F5B2C2EF6212500DF6B1C /* Algorithms */,
 			);
 			productName = MyPlayground;
 			productReference = 481819EC2EF0103C0000ACF6 /* Timeout.app */;
@@ -115,6 +118,7 @@
 				481819FA2EF010790000ACF6 /* XCRemoteSwiftPackageReference "SwiftCSV" */,
 				4896E4022EF02D3500FA67AD /* XCRemoteSwiftPackageReference "TZDB" */,
 				487D01A22EF2C6A00078CA86 /* XCRemoteSwiftPackageReference "swift-bignum" */,
+				487F5B2B2EF6212500DF6B1C /* XCRemoteSwiftPackageReference "swift-algorithms" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 481819ED2EF0103C0000ACF6 /* Products */;
@@ -397,6 +401,14 @@
 				minimumVersion = 6.0.0;
 			};
 		};
+		487F5B2B2EF6212500DF6B1C /* XCRemoteSwiftPackageReference "swift-algorithms" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-algorithms.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.1;
+			};
+		};
 		4896E4022EF02D3500FA67AD /* XCRemoteSwiftPackageReference "TZDB" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/UInt2048/TZDB";
@@ -421,6 +433,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 487D01A22EF2C6A00078CA86 /* XCRemoteSwiftPackageReference "swift-bignum" */;
 			productName = BigNum;
+		};
+		487F5B2C2EF6212500DF6B1C /* Algorithms */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 487F5B2B2EF6212500DF6B1C /* XCRemoteSwiftPackageReference "swift-algorithms" */;
+			productName = Algorithms;
 		};
 		4896E4032EF02D3500FA67AD /* TZDB */ = {
 			isa = XCSwiftPackageProductDependency;
