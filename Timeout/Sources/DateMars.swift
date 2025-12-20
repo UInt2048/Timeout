@@ -8,9 +8,9 @@
 import Foundation
 import BigNum
 
-// Constants from equation C-2 at https://www.giss.nasa.gov/tools/mars24/help/algorithm.html
+// Constants given at https://www.giss.nasa.gov/tools/mars24/help/algorithm.html
 let solDayRatio: DurationRational = durationRational(10_274_912_517, 10_000_000_000)
-let k: DurationRational = durationRational(9626, 10_000_000)
+let zeroPoint: BigDuration = .seconds(3_870_374_316) + .microseconds(831_360) // 86400 * (44796.0 - k)
 
 // Note: The "seconds" here are Mars seconds, not SI seconds!
 func getMarsSolDateMarsSeconds(date: any AbsoluteDateProtocol) -> BigDuration {
@@ -21,27 +21,18 @@ func getMarsSolDateMarsSeconds(date: any AbsoluteDateProtocol) -> BigDuration {
     let JDShift: BigDuration = .seconds(Int64(4_453_833_600)) // 86400 * 51549
     let JD: BigDuration = getMJDDuration(date) - JDShift
     let JDSol: BigDuration = JD / solDayRatio
-    
-    let startShift: BigDuration = .seconds(Int64(3_870_374_400)) // 86400 * 44796.0
-    let mapErrorCorrection: BigDuration = .seconds(Int64(83)) + .microseconds(Int64(168_640)) // 86400 * k
-    let zeroPoint = startShift - mapErrorCorrection
-    
     return JDSol + zeroPoint
 }
 
-func getMarsSecondsDateComponents(date: any AbsoluteDateProtocol) -> DateComponents {
+func getMarsSecondsDateComponents(date: any AbsoluteDateProtocol) -> BigDateComponents {
     let msd = getMarsSolDateMarsSeconds(date: date)
     
-    let (seconds, _) = msd.timeComponents
-    let (nanoseconds, _) = msd.timeNanoseconds
-    
+    let (seconds, remainder) = msd.timeComponents
     let result = multiplediv(seconds, [86400, 3600, 60, 1])
-    let (sol, hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]), Int(result[3]))
+    let (sol, hour, minute, second) = (result[0], Int(result[1]), Int(result[2]), Int(result[3]))
     
-    return DateComponents(day: sol,
-                          hour: hour, minute: minute, second: second,
-                          nanosecond: Int(nanoseconds),
-                          weekday: mod(Int(sol) + 1, 7) + 1)
+    return BigDateComponents(day: sol, hour: hour, minute: minute, second: second,
+                             fraction: remainder, weekday: Int(mod(sol + 1, 7)) + 1)
 }
 
 // Returned in SI seconds
@@ -52,11 +43,11 @@ func getMarsSolDateInterval(date: any AbsoluteDateProtocol) -> BigDuration {
     // The addition of the integer number 44796 assures a positive result for the indicated fractional part in (22) for any date since JD 2405522 (1873 December 29.5).
     let JDShift: BigDuration = .seconds(Int64(4_453_833_600)) // 86400 * 51549
     let JD: BigDuration = getMJDDuration(date) - JDShift
-    let zeroSI = BigDuration(seconds: 3_976_775_751, attoseconds: 348_586_464_213_312_000) // solDayRatio * 86400 * (44796.0 - k)
+    let zeroSI = zeroPoint * solDayRatio // solDayRatio * 86400 * (44796.0 - k)
     return JD + zeroSI
 }
 
-func getMarsDateComponents(date: any AbsoluteDateProtocol) -> DateComponents {
+func getMarsDateComponents(date: any AbsoluteDateProtocol) -> BigDateComponents {
     let solDate = getMarsSolDateInterval(date: date)
     
     let divisor = solDayRatio * 86400
@@ -65,14 +56,11 @@ func getMarsDateComponents(date: any AbsoluteDateProtocol) -> DateComponents {
     let remainingTime = BigDuration(seconds: r * divisor)
     
     // Now compute the remaining time found
-    let (seconds, _) = remainingTime.timeComponents
-    let (nanoseconds, _) = remainingTime.timeNanoseconds
+    let (seconds, remainder) = remainingTime.timeComponents
     
     let result = multiplediv(seconds, [3600, 60, 1])
     let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
     
-    return DateComponents(day: Int(sol),
-                          hour: hour, minute: minute, second: second,
-                          nanosecond: Int(nanoseconds),
-                          weekday: mod(Int(sol) + 1, 7) + 1)
+    return BigDateComponents(day: sol, hour: hour, minute: minute, second: second,
+                             fraction: remainder, weekday: Int(mod(sol + 1, 7)) + 1)
 }

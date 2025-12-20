@@ -8,7 +8,7 @@
 import SwiftUI
 import BigNum
 
-func getThemeColor(components: DateComponents) -> Color {
+func getThemeColor(components: BigDateComponents) -> Color {
     let hour = components.hour!
     
     guard hour >= 0 && hour < 24 && !(hour == 23 && components.minute! == 59 && components.second! == 60) else {
@@ -23,7 +23,7 @@ func getThemeColor(date: any AbsoluteDateProtocol, componentsSource: ComponentsS
 }
 
 func getThemeColor(hour: Int, minute: Int, second: Int) -> Color {
-    getThemeColor(components: DateComponents(hour: hour, minute: minute, second: second))
+    getThemeColor(components: BigDateComponents(hour: hour, minute: minute, second: second))
 }
 
 func getColor(colorScheme: ColorScheme, light lightColor: Color, dark darkColor: Color) -> Color {
@@ -76,13 +76,13 @@ func getAttributedText(date: any AbsoluteDateProtocol, identifier: Any? = nil) -
     }
     
     let text = Text(tuple.weekday + "\n")
-        .font(.system(size: 14, weight: .light, design: .serif)) +
+        .font(.system(size: 12, weight: .light, design: .serif)) +
     Text(tuple.day)
-        .font(.system(size: 20)).bold() +
+        .font(.system(size: 12)).bold() +
     Text("\n\(tuple.month)\n")
-        .font(.system(size: 14, weight: .light, design: .serif)) +
-    Text(roundedTimeFormatter(string: tuple.time, digits: 9))
-        .font(.system(size: 17)).bold().foregroundColor(getThemeColor(date: date,
+        .font(.system(size: 12, weight: .light, design: .serif)) +
+    Text(truncatedTimeFormatter(string: tuple.time, digits: 9))
+        .font(.system(size: 12)).bold().foregroundColor(getThemeColor(date: date,
                                                                       componentsSource: ComponentsSource(identifier: identifier)))
     
     return text.multilineTextAlignment(.center)
@@ -90,39 +90,19 @@ func getAttributedText(date: any AbsoluteDateProtocol, identifier: Any? = nil) -
 
 func getAttributedDay(days: DurationInteger, time: BigDuration,
                       interval: BigDuration) -> some View {
-    // Get raw interval
-    let (intervalSeconds, intervalAtto) = interval.timeComponents
-    let (intervalNano, _) = (intervalAtto / 1_000_000_000).asMixed
-    
-    let i = format(value: intervalSeconds) + "." + String(format: "%06d", Int(intervalNano) / 1000)
-    
-    // Get time
     let (timeSeconds, _) = time.timeComponents
     let result = multiplediv(timeSeconds, [3600, 60, 1])
     let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
-    let t = "\(hour) h, \(minute) min, \(second) sec"
     
     let text = Text("Day \(interval >= .zero ? "after" : "before")\n")
-        .font(.system(size: 16, weight: .light, design: .serif)) +
+        .font(.system(size: 12, weight: .light, design: .serif)) +
     Text(format(value: abs(days)))
-        .font(.title).bold() +
-    Text("\n" + t)
-        .font(.system(size: 16)).bold().foregroundColor(getThemeColor(hour: hour, minute: minute, second: second)) +
-    Text("\n" + i)
+        .font(.system(size: 12)).bold() +
+    Text("\n" + "\(hour) h, \(minute) min, \(second) sec")
+        .font(.system(size: 12)).bold().foregroundColor(getThemeColor(hour: hour, minute: minute, second: second)) +
+    Text("\n" + format(duration: interval))
+        .font(.system(size: 12))
     return text.multilineTextAlignment(.center)
-}
-
-fileprivate extension BigDuration {
-    static func /? (_ lhs: BigDuration, _ rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
-        precondition(rhs.timeComponents.attoseconds == 0)
-        let duration = rhs.timeComponents.seconds
-        
-        let (seconds, attoseconds) = lhs.timeComponents
-        let days = seconds / duration
-        let time = mod(seconds, duration)
-
-        return (days, BigDuration(seconds: time, attoseconds: attoseconds))
-    }
 }
 
 extension MainView {
@@ -147,6 +127,26 @@ extension MainView {
     func getDeepViewCount(_ index: Int) -> Int {
         MainView.deepNames[index].count
     }
+}
+
+extension MainView {
+    func createClockInternal<T: AbsoluteDateProtocol>(delta: BigDuration,
+                                                      date: T,
+                                                      identifier: Any? = nil) -> some View {
+        let source = ComponentsSource(identifier: identifier)
+        
+        let color = Binding<Color>(get: {
+            getThemeColor(date: date + delta,
+                          componentsSource: source)
+        }, set: {_ in })
+        
+        let components = Binding<BigDateComponents>(get: {
+            getComponents(date + delta, componentsSource: source, identifier: identifier)
+        }, set: {_ in })
+        
+        return AnalogClockView(foregroundColor: color,
+                               components: components)
+    }
     
     @ViewBuilder
     func createClock<T: AbsoluteDateProtocol>(delta: BigDuration,
@@ -162,7 +162,7 @@ extension MainView {
                 createClockInternal(delta: delta,
                                     date: date,
                                     identifier: identifier)
-            }.frame(minWidth: 300, idealWidth: 300, maxWidth: 600, minHeight: 80, idealHeight: 120, maxHeight: 160).scaledToFit()
+            }.frame(minWidth: 300, idealWidth: 300, maxWidth: 300, minHeight: 60, idealHeight: 60, maxHeight: 60).scaledToFit()
         }
     }
 
@@ -176,11 +176,20 @@ extension MainView {
                     .overlay(getAttributedDay(days: days, time: time, interval: interval))
                 Spacer(minLength: 10)
                 
-                let (_, delta) = -(date.representation - interval) /? .seconds(86400)
-                createClockInternal(delta: delta,
-                                    date: date)
-            }.frame(minWidth: 300, idealWidth: 300, maxWidth: 600, minHeight: 80, idealHeight: 120, maxHeight: 160).scaledToFit()
+                let date2 = TAIAbsoluteDate(date)
+                let (_, delta) = (interval -? date2) /? .seconds(86400)
+                createClockInternal(delta: delta, date: date2)
+            }.frame(minWidth: 300, idealWidth: 300, maxWidth: 300, minHeight: 60, idealHeight: 60, maxHeight: 60).scaledToFit()
         }
+    }
+    
+    @ViewBuilder
+    func printClock(_ title: String, _ subtitle: String, _ clock: some View) -> some View {
+        Text(title)
+            .font(.system(size: 12)).multilineTextAlignment(.center)
+        Text(subtitle)
+            .font(.system(size: 10)).multilineTextAlignment(.center)
+        clock
     }
     
     @ViewBuilder
@@ -188,27 +197,18 @@ extension MainView {
                  delta: BigDuration,
                  absoluteCF date: CFAbsoluteDate,
                  identifier: Any? = nil) -> some View {
-        Text(title)
-            .font(.system(size: 20)).multilineTextAlignment(.center)
-        Text(subtitle)
-            .font(.system(size: 14)).multilineTextAlignment(.center)
-        createClock(delta: delta, date: date, identifier: identifier)
+        let clock = createClock(delta: delta, date: date, identifier: identifier)
+        printClock(title, subtitle, clock)
     }
     
     @ViewBuilder
     func CFClock(title: String, subtitle: String,
                  interval: BigDuration,
                  absoluteCF date: CFAbsoluteDate,
-                 observesLeap valid: Bool) -> some View {
-        Text(title)
-            .font(.system(size: 20)).multilineTextAlignment(.center)
-        Text(subtitle)
-            .font(.system(size: 14)).multilineTextAlignment(.center)
-        
-        Text("This count \(valid ? "does" : "does not") observe leap seconds.")
-            .font(.system(size: 14)).multilineTextAlignment(.center)
-        
-        createIntervalClock(interval: interval, date: date)
+                 observesLeap valid: Bool = true) -> some View {
+        let clock = createIntervalClock(interval: interval, date: date)
+        //let _ = print("Warning: Observes leap second value of \(valid) not accounted for...")
+        printClock(title, subtitle, clock)
     }
     
     @ViewBuilder
@@ -241,11 +241,8 @@ extension MainView {
                   delta: BigDuration,
                   absoluteOffset date: OffsetAbsoluteDate,
                   identifier: Any? = nil) -> some View {
-        Text(title)
-            .font(.system(size: 20)).multilineTextAlignment(.center)
-        Text(subtitle)
-            .font(.system(size: 14)).multilineTextAlignment(.center)
-        createClock(delta: delta, date: date, identifier: identifier)
+        let clock = createClock(delta: delta, date: date, identifier: identifier)
+        printClock(title, subtitle, clock)
     }
     
     @ViewBuilder
@@ -253,23 +250,16 @@ extension MainView {
                   delta: BigDuration,
                   absoluteTAI date: TAIAbsoluteDate,
                   identifier: Any? = nil) -> some View {
-        Text(title)
-            .font(.system(size: 20)).multilineTextAlignment(.center)
-        Text(subtitle)
-            .font(.system(size: 14)).multilineTextAlignment(.center)
-        createClock(delta: delta, date: date, identifier: identifier)
+        let clock = createClock(delta: delta, date: date, identifier: identifier)
+        printClock(title, subtitle, clock)
     }
     
     @ViewBuilder
     func TAIClock(title: String, subtitle: String,
                   interval: BigDuration,
-                  absoluteTAI date: TAIAbsoluteDate,
-                  rate: DurationRational = 1) -> some View {
-        Text(title)
-            .font(.system(size: 20)).multilineTextAlignment(.center)
-        Text(subtitle)
-            .font(.system(size: 14)).multilineTextAlignment(.center)
-        createIntervalClock(interval: interval, date: date)
+                  absoluteTAI date: TAIAbsoluteDate) -> some View {
+        let clock = createIntervalClock(interval: interval, date: date)
+        printClock(title, subtitle, clock)
     }
 
     @ViewBuilder

@@ -64,6 +64,10 @@ public func +<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> T {
     lhs.adding(duration: rhs)
 }
 
+public func +<T: AbsoluteDateProtocol> (lhs: BigDuration, rhs: T) -> T {
+    rhs + lhs
+}
+
 public func -<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> T {
     lhs.subtracting(duration: rhs)
 }
@@ -72,8 +76,16 @@ public func +?<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> BigDuratio
     (lhs + rhs).representation
 }
 
+public func +?<T: AbsoluteDateProtocol> (lhs: BigDuration, rhs: T) -> BigDuration {
+    rhs +? lhs
+}
+
 public func -?<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> BigDuration {
     (lhs - rhs).representation
+}
+
+public func -?<T: AbsoluteDateProtocol> (lhs: BigDuration, rhs: T) -> BigDuration {
+    -(rhs -? lhs)
 }
 
 public func /?<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
@@ -88,6 +100,10 @@ public func +!<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> T {
     lhs.addingUnsafe(duration: rhs)
 }
 
+public func +!<T: AbsoluteDateProtocol> (lhs: BigDuration, rhs: T) -> T {
+    rhs +! lhs
+}
+
 public func -!<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> T {
     lhs.subtractingUnsafe(duration: rhs)
 }
@@ -96,8 +112,16 @@ public func +!?<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> BigDurati
     (lhs +! rhs).representation
 }
 
+public func +!?<T: AbsoluteDateProtocol> (lhs: BigDuration, rhs: T) -> BigDuration {
+    rhs +!? lhs
+}
+
 public func -!?<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> BigDuration {
     (lhs -! rhs).representation
+}
+
+public func -!?<T: AbsoluteDateProtocol> (lhs: BigDuration, rhs: T) -> BigDuration {
+    -(rhs -!? lhs)
 }
 
 public func /!?<T: AbsoluteDateProtocol> (lhs: T, rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {

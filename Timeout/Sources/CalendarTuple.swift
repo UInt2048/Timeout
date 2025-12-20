@@ -23,8 +23,8 @@ struct CalendarTuple: CustomStringConvertible {
     
     func toString(hideMidnight: Bool = false) -> String {
         var ret = "\(self.weekday), \(self.day) \(self.month)"
-        if !hideMidnight || self.time != timeFormatter(hour: 0, minute: 0, second: 0, nanosecond: 0) {
-            ret += " @ \(roundedTimeFormatter(string: self.time, digits: 9))"
+        if !hideMidnight || self.time != timeFormatter(hour: 0, minute: 0, second: 0, fraction: 0) {
+            ret += " @ \(truncatedTimeFormatter(string: self.time, digits: 9))"
         }
         return ret
     }
@@ -39,7 +39,7 @@ func getCalendarTuple(date: any AbsoluteDateProtocol, identifier: Calendar.Ident
     return getCalendarTuple(components: components, identifier: identifier)
 }
 
-func getCalendarTuple(components: DateComponents, identifier: Calendar.Identifier) -> CalendarTuple {
+func getCalendarTuple(components: BigDateComponents, identifier: Calendar.Identifier) -> CalendarTuple {
     let mandatory = tupleMandatoryFormat(components: components)
     let calendar = getUTCCalendar(identifier: identifier)
     
@@ -59,13 +59,33 @@ func getCalendarTuple(components: DateComponents, identifier: Calendar.Identifie
         }
     }
     
+    let dayString = components.day != nil ? "\(components.day!)" : "-"
+    let monthString = components.month != nil ? "\(month) [\(monthNumber)]" : "-"
+    let yearString = components.year != nil ? "\(format(value: components.year!))" : "-"
+    let eraString = components.era != nil ? "\(era)" : "-"
+    
     return CalendarTuple(mandatory.weekday,
-                         String(format: "%02d", components.day ?? 0),
-                         "\(month) [\(monthNumber)], \(components.year ?? 0) \(era)",
+                         dayString,
+                         "\(monthString), \(yearString) \(eraString)",
                          mandatory.time)
 }
 
 func getJulianTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
+    let monthNames: [String] = ["Martius", "Aprilis", "Maius",
+                                "Iunius", "Quintilis", "Sextilis",
+                                "September", "October", "November",
+                                "December", "Ianuarius", "Februarius"]
+    
+    let components = getJulianDateComponents(date)
+    let mandatory = tupleMandatoryFormat(components: components, identifier: "julian", componentsSource: .earth)
+    
+    return CalendarTuple(mandatory.weekday,
+                         "\(String(format: "%02d", Int(components.day!)))",
+                         "\(monthNames[components.month! - 1]) [\(components.month!)], \(format(value: components.year!)) \(components.era! == 0 ? "BC" : "AD")",
+                         mandatory.time)
+}
+
+func getJulianTuple2(date: any AbsoluteDateProtocol) -> CalendarTuple {
     let monthNames: [String] = ["Martius", "Aprilis", "Maius",
                                 "Iunius", "Quintilis", "Sextilis",
                                 "September", "October", "November",
@@ -100,9 +120,10 @@ func getJulianTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
         return "a.d. \(num.romanNumeral) \(string)"
     }
     
-    let day = components.day!
+    let day = Int(components.day!)
     let monthType = monthTypes[components.month! - 1]
     var dayString: String
+    var isNextMonth = false
     
     if (monthType == .formerLong31) {
         if day == 1 {
@@ -112,6 +133,7 @@ func getJulianTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
         } else if day <= 15 {
             dayString = romanDiff(15, day, string: "Eid.")
         } else {
+            isNextMonth = true
             dayString = romanDiff(32, day, string: "Kal.")
         }
     } else {
@@ -122,13 +144,31 @@ func getJulianTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
         } else if day <= 13 {
             dayString = romanDiff(13, day, string: "Eid.")
         } else {
+            isNextMonth = true
             dayString = romanDiff(monthType.rawValue + 1, day, string: "Kal.")
         }
     }
     
+    var month = components.month!
+    var year = components.year!
+    var era = components.era!
+    
+    if isNextMonth {
+        month += 1
+        if month > 12 {
+            month -= 12
+            year += era == 1 ? 1 : -1
+            // The year after 1 BC is 1 AD
+            if year == 0 {
+                year = 1
+                era = 1
+            }
+        }
+    }
+    
     return CalendarTuple(mandatory.weekday,
-                         "\(dayString) [\(String(format: "%02d", day))]",
-                         "\(monthNames[components.month! - 1]) [\(components.month!)], \(components.year!) \(components.era! == 0 ? "BC" : "AD")",
+                         "\(dayString) [\(day)]",
+                         "\(monthNames[month - 1]) [\(month)], \(format(value: year)) \(era == 0 ? "BC" : "AD")",
                          mandatory.time)
 }
 
@@ -154,7 +194,7 @@ func getBabylonTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
     let convDate = babylonTupleInternal(date as! CFAbsoluteDate)
     return CalendarTuple(mandatory.weekday,
                          String(format: "%02d", convDate.0),
-                         "\(convDate.2) [\(convDate.1)], \(convDate.5) SE",
+                         "\(convDate.2) [\(convDate.1)], \(format(value: convDate.5)) SE",
                          mandatory.time)
 }
 
@@ -163,7 +203,7 @@ func getSumerianTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
     let convDate = babylonTupleInternal(date as! CFAbsoluteDate)
     return CalendarTuple(mandatory.weekday,
                          String(format: "%02d", convDate.0),
-                         "\(convDate.3) [\(convDate.1)], \(convDate.4) AN",
+                         "\(convDate.3) [\(convDate.1)], \(format(value: convDate.4)) AN",
                          mandatory.time)
 }
 
@@ -207,7 +247,7 @@ func getBahaiTuple(date: any AbsoluteDateProtocol) -> CalendarTuple {
     
     return CalendarTuple(mandatory.weekday,
                          String(format: "%02d", bahaiDay),
-                         "\(month[bahaiMonth]) [\(bahaiMonth + 1)], \(bahaiYear - 1843) BE",
+                         "\(month[bahaiMonth]) [\(bahaiMonth + 1)], \(format(value: bahaiYear - 1843)) BE",
                          mandatory.time)
 }
 

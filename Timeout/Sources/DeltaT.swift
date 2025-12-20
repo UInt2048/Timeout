@@ -87,7 +87,7 @@ class DeltaT {
         let lastLeapSecond = leapSeconds.last!.absoluteCF
         // Conservative estimate of validity
         // We know the information must be valid in the year it's produced and leap seconds are known 6 months in advance
-        let tzConservative = gregorianCF(tzVersionYear, 6, 30, hour: 23, minute: 59, second: 59, nanosecond: 999_999_999)
+        let tzConservative = gregorianCF(tzVersionYear, 6, 30, hour: 23, minute: 59, second: 59, fraction: .nanoseconds(999_999_999))
         let leapSecondRangeEstimator = max(tzConservative, lastLeapSecond, dUT1DataRange.end)
         
         // Set up leap second range

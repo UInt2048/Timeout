@@ -14,7 +14,7 @@ fileprivate let one_day: TimeInterval = 86400
 
 fileprivate extension AbsoluteDateProtocol {
     func getGregorianDay() -> Int {
-        getGregorianDateComponents(self).day!
+        Int(getGregorianDateComponents(self).day!)
     }
     
     func getGregorianMonth() -> Int {
@@ -135,8 +135,8 @@ func handleSpecialCasesComputus(_ year: Int) -> Int {
     return (longEpactCondition.intValue + epact19SpecialCase.intValue + epact18SpecialCase.intValue - epact20SpecialCase.intValue)
 }
 
-fileprivate func babylonSpecialAbsoluteDate(_ year: Int, _ month: Int, _ day: Int, offsetDays: Int = 0) -> CFAbsoluteDate {
-    gregorianCF(Int64(year), Int64(month), Int64(day), .zero, hour: 0) +! .seconds(86400 * offsetDays)
+fileprivate func babylonSpecialAbsoluteDate<T: BinaryInteger>(_ year: T, _ month: Int, _ day: Int, offsetDays: Int = 0) -> CFAbsoluteDate {
+    gregorianCF(BigInt(year), BigInt(month), BigInt(day), .zero, hour: 0) +! .seconds(86400 * offsetDays)
 }
 
 // Use the computus calculation to determine new moons from the Gregorian calendar
@@ -224,7 +224,7 @@ func getNewMoonComputusDayOfYear(_ year: Int) -> [DurationInteger] {
 }
 
 func babylonTupleInternal(_ date: CFAbsoluteDate) -> (Int, Int, String, String, Int, Int) {
-    var year = date.getGregorianYear()
+    var year = Int(date.getGregorianYear())
 
     let today = date.getDays()
     

@@ -68,8 +68,8 @@ extension MainView {
         // Maximum settings date
         // 2^63 - 1 nanoseconds after CFAbsoluteTime epoch
         CFClock(title: "First date beyond settings",
-                julianCF(2293, 1, 27, hour: 23, minute: 47, second: 16, nanosecond: 854775808),
-                gregorianCF(2293, 4, 11, hour: 23, minute: 47, second: 16, nanosecond: 854775808),
+                julianCF(2293, 1, 27, hour: 23, minute: 47, second: 16, fraction: .nanoseconds(854775808)),
+                gregorianCF(2293, 4, 11, hour: 23, minute: 47, second: 16, fraction: .nanoseconds(854775808)),
                 setDate(2293, 4, 11, hour: 23, minute: 47, second: 16, nanosecond: 854775808),
                 durationCF: .seconds(9223372036) + .nanoseconds(854775808),
                 absoluteCF: nowCF)
@@ -77,8 +77,8 @@ extension MainView {
         // Maximum APFS date
         // 2^64 - 1 nanoseconds after Unix epoch
         CFClock(title: "First date beyond APFS",
-                julianCF(2554, 5, 4, hour: 23, minute: 34, second: 33, nanosecond: 709551616),
-                gregorianCF(2554, 7, 21, hour: 23, minute: 34, second: 33, nanosecond: 709551616),
+                julianCF(2554, 5, 4, hour: 23, minute: 34, second: 33, fraction: .nanoseconds(709551616)),
+                gregorianCF(2554, 7, 21, hour: 23, minute: 34, second: 33, fraction: .nanoseconds(709551616)),
                 setDate(2554, 7, 21, hour: 23, minute: 34, second: 33, nanosecond: 709551616),
                 durationCF: .seconds(17468436873) + .nanoseconds(709551616),
                 absoluteCF: nowCF)

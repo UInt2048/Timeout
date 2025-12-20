@@ -14,62 +14,62 @@ let gregorianCFStart = CFAbsoluteDate(absoluteCF: .seconds(-63140342400), isPosi
 // Seconds since March 1, 0, 00:00:00 TAI in Gregorian calendar
 let gregorianTAIStart = TAIAbsoluteDate(absoluteTAI: .seconds(-63140342400))
 
-public func gregorianCF(_ year: Int64, _ month: Int64, _ day: Int64,
-                        hour: Int64, minute: Int64, second: Int64, nanosecond: Int64 = 0) -> CFAbsoluteDate {
-    gregorianCF(year, month, day, .zero, hour: hour, minute: minute, second: second, nanosecond: nanosecond)
+public func gregorianCF<T: BinaryInteger>(_ year: T, _ month: T, _ day: T,
+                                          hour: T, minute: T, second: T, fraction: BigDuration = .zero) -> CFAbsoluteDate {
+    gregorianCF(year, month, day, .zero, hour: hour, minute: minute, second: second, fraction: fraction)
 }
 
-public func gregorianCF(_ year: Int64, _ month: Int64, _ day: Int64,
-                        _ isPositiveLeapSecond: BigDuration,
-                        hour: Int64 = 0, minute: Int64 = 0, second: Int64 = 0, nanosecond: Int64 = 0) -> CFAbsoluteDate {
-    precondition(month <= 12)
+public func gregorianCF<T: BinaryInteger>(_ year: T, _ month: T, _ day: T,
+                                          _ isPositiveLeapSecond: BigDuration,
+                                          hour: T = 0, minute: T = 0, second: T = 0, fraction: BigDuration = .zero) -> CFAbsoluteDate {
     var y = year, m = month - 2
     if m < 1 {
         y -= 1
         m += 12
     }
+    precondition(m <= 12)
     
-    let result: [Int64] = multiplediv(y, [400, 100, 4, 1])
+    let result: [T] = multiplediv(y, [400, 100, 4, 1])
     let (group400, group100, group4, group1) = (result[0], result[1], result[2], result[3])
     
-    let months: [Int64] = [0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31]
-    let monthDays: Int64 = months[0 ..< Int(m)].reduce(0, +)
+    let months: [T] = [0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31]
+    let monthDays: T = months[0 ..< Int(m)].reduce(0, +)
     
-    let year: Int64 = group400 * 146097 + group100 * 36524 + group4 * 1461 + group1 * 365
-    let date: Int64 = monthDays + (day - 1)
-    let days: Int64 = 86400 * (year + date)
-    let time: Int64 = 3600 * hour + 60 * minute + second
+    let year: T = group400 * 146097 + group100 * 36524 + group4 * 1461 + group1 * 365
+    let date: T = monthDays + (day - 1)
+    let days: T = 86400 * (year + date)
+    let time: T = 3600 * hour + 60 * minute + second
     
-    return gregorianCFStart +! .seconds(days) +! .seconds(time) +! .nanoseconds(nanosecond) ?! isPositiveLeapSecond
+    return gregorianCFStart +! .seconds(days) +! .seconds(time) +! fraction ?! isPositiveLeapSecond
 }
 
-public func gregorianTAI(_ year: Int64, _ month: Int64, _ day: Int64,
-                         hour: Int64 = 0, minute: Int64 = 0, second: Int64 = 0, nanosecond: Int64 = 0) -> TAIAbsoluteDate {
-    precondition(month <= 12)
+public func gregorianTAI<T: BinaryInteger>(_ year: T, _ month: T, _ day: T,
+                                           hour: T = 0, minute: T = 0, second: T = 0, fraction: BigDuration = .zero) -> TAIAbsoluteDate {
     var y = year, m = month - 2
     if m < 1 {
         y -= 1
         m += 12
     }
+    precondition(m <= 12)
     
-    let result: [Int64] = multiplediv(y, [400, 100, 4, 1])
+    let result: [T] = multiplediv(y, [400, 100, 4, 1])
     let (group400, group100, group4, group1) = (result[0], result[1], result[2], result[3])
     
-    let months: [Int64] = [0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31]
-    let monthDays: Int64 = months[0 ..< Int(m)].reduce(0, +)
+    let months: [T] = [0, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 31]
+    let monthDays: T = months[0 ..< Int(m)].reduce(0, +)
     
-    let year: Int64 = group400 * 146097 + group100 * 36524 + group4 * 1461 + group1 * 365
-    let date: Int64 = monthDays + (day - 1)
-    let days: Int64 = 86400 * (year + date)
-    let time: Int64 = 3600 * hour + 60 * minute + second
+    let year: T = group400 * 146097 + group100 * 36524 + group4 * 1461 + group1 * 365
+    let date: T = monthDays + (day - 1)
+    let days: T = 86400 * (year + date)
+    let time: T = 3600 * hour + 60 * minute + second
     
-    return gregorianTAIStart + .seconds(days + time) + .nanoseconds(nanosecond)
+    return gregorianTAIStart + .seconds(days + time) + fraction
 }
 
 // Note this varies from stock behavior which uses the Julian before October 15, 1582:
 // https://github.com/swiftlang/swift-foundation/blob/19e39796863c1176f6c809b50c0abe05e82cb0cf/Sources/FoundationEssentials/Calendar/Calendar_Gregorian.swift#L225
 // Function taken from https://github.com/sbooth/JulianDayNumber/blob/7e963305ab2100c474cb5f2fe08b8e4a540bfe93/Sources/JulianDayNumber/GregorianCalendar.swift
-func getGregorianDateComponents(_ date: any AbsoluteDateProtocol) -> DateComponents {
+func getGregorianDateComponents(_ date: any AbsoluteDateProtocol) -> BigDateComponents {
     if let absoluteCF = date as? (any CFDateProtocol) {
         guard absoluteCF.isPositiveLeapSecond == .zero else {
             let newDate = absoluteCF - .seconds(1)
@@ -80,18 +80,16 @@ func getGregorianDateComponents(_ date: any AbsoluteDateProtocol) -> DateCompone
     }
     
     let (day, time) = getModifiedJulianDayNumber(date)
-    var components = getGregorianDateComponents(JD: Int(day) + 2400001, time: time)
-    components.weekday = getJulianDateComponents(date).weekday!
-    return components
+    return getGregorianDateComponents(JD: day + 2400001, time: time)
 }
 
-private func getGregorianDateComponents(JD: Int, time: BigDuration) -> DateComponents {
-    let recurrenceCycle = (years: 400, days: 146097)
+private func getGregorianDateComponents<T: BinaryInteger & SignedInteger>(JD: T, time: BigDuration) -> BigDateComponents {
+    let recurrenceCycle = (years: T(400), days: T(146097))
     
     // JDN values greater than maxJD cause arithmetic overflow
     // when computing L
     let maxJD = .max - 68569
-    var cycles = 0
+    var cycles: T = 0
 
     // Translate out-of-range JDNs into the valid range using
     // multiples of the Gregorian calendar's 146097 day recurrence cycle
@@ -118,15 +116,16 @@ private func getGregorianDateComponents(JD: Int, time: BigDuration) -> DateCompo
         Y -= cycles * recurrenceCycle.years
     }
     
-    let (seconds, _) = time.timeComponents
-    let (nanoseconds, _) = time.timeNanoseconds
+    let (seconds, remainder) = time.timeComponents
     
     let result = multiplediv(seconds, [3600, 60, 1])
     let (hour, minute, second) = (Int(result[0]), Int(result[1]), Int(result[2]))
     
     let era = Y >= 1 ? 1 : 0
     let year = Y >= 1 ? Y : -Y + 1
+    
+    let weekday = Int(mod(JD + 1, 7) + 1)
 
-    return DateComponents(era: era, year: year, month: M, day: D,
-                          hour: hour, minute: minute, second: second, nanosecond: Int(nanoseconds))
+    return BigDateComponents(era: era, year: BigInt(year), month: Int(M), day: BigInt(D),
+                             hour: hour, minute: minute, second: second, fraction: remainder, weekday: weekday)
 }

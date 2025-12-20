@@ -15,14 +15,13 @@ struct MainView: View {
     static let deepNames = [["Menu"],
                             ["Now", "Local Time"],
                             ["Boot Time"],
-                            ["Mars"],
-                            ["Dates", "Critical Dates", "Reference Dates"],
-                            ["Calendars", "Julian Calendars", "Ancient Calendars"],
+                            ["Space"],
+                            ["Dates", "Critical", "Reference"],
+                            ["Calendars", "Julian", "Ancient"],
                             ["Timer Test"]]
     static let icons = ["",
-                        "clock.badge.questionmark",
-                        "macbook.and.iphone",
-                        //"sunrise",
+                        "clock",
+                        "desktopcomputer",
                         "globe",
                         "timer",
                         "calendar",
@@ -45,6 +44,8 @@ struct MainView: View {
     
     @State public var lastCF: CFAbsoluteDate = .safeNow()
     @State public var nowCF: CFAbsoluteDate = .safeNow()
+    @State public var nowAbsolute: BigDuration = BigDuration(machTicks: mach_absolute_time())
+    @State public var nowContinuous: BigDuration = BigDuration(machTicks: mach_continuous_time())
     
     public var nowTAI: TAIAbsoluteDate {
         TAIAbsoluteDate(absoluteCF: nowCF)
@@ -61,71 +62,55 @@ struct MainView: View {
 }
 
 extension MainView {
-    func createClockInternal<T: AbsoluteDateProtocol>(delta: BigDuration,
-                                                      date: T,
-                                                      identifier: Any? = nil) -> some View {
-        let source = ComponentsSource(identifier: identifier)
-        
-        let color = Binding<Color>(get: {
-            getThemeColor(date: date + delta,
-                          componentsSource: source)
-        }, set: {_ in })
-        
-        let components = Binding<DateComponents>(get: {
-            getComponents(date, componentsSource: source, identifier: identifier)
-        }, set: {_ in })
-        
-        return AnalogClockView(foregroundColor: color,
-                               components: components)
-    }
-}
-
-extension MainView {
     @ViewBuilder
     var navigationBar: some View {
+        let size: CGFloat = 16
         if viewNumber > 0 {
-            HStack {
-                let previousView = oldViewsLeft > 0 ? viewNumber - 1 : 0
-                Button(action: {
-                    viewNumber = previousView
-                    if viewNumber > 0 {
-                        oldViewsLeft -= 1
-                        newViewsLeft += 1
-                    } else {
-                        oldViewsLeft = 0
-                        newViewsLeft = 0
-                    }
-                }) {
-                    Label(getViewName(previousView),
-                          systemImage: "chevron.left")
-                        .padding()
-                        .foregroundColor(Color.blue)
-                        .font(.system(size: 20))
-                        .cornerRadius(10)
-                }
-                
-                Spacer(minLength: 10)
-                Text(MainView.flatViewNames[viewNumber]).font(.largeTitle)
-                Spacer(minLength: 10)
-                
-                if newViewsLeft > 0 {
+            ZStack {
+                // Centered title
+                Text(MainView.flatViewNames[viewNumber])
+                    .font(.system(size: size))
+                    .frame(maxWidth: .infinity, alignment: .center)
+
+                // Put buttons to the left and right
+                HStack {
+                    let previousView = oldViewsLeft > 0 ? viewNumber - 1 : 0
+                    
                     Button(action: {
-                        viewNumber += 1
-                        oldViewsLeft += 1
-                        newViewsLeft -= 1
+                        viewNumber = previousView
+                        if viewNumber > 0 {
+                            oldViewsLeft -= 1
+                            newViewsLeft += 1
+                        } else {
+                            oldViewsLeft = 0
+                            newViewsLeft = 0
+                        }
                     }) {
-                        Label(getViewName(viewNumber + 1),
-                              systemImage: "chevron.right")
-                            .padding()
-                            .foregroundColor(Color.blue)
-                            .font(.system(size: 20))
-                            .cornerRadius(10)
+                        Label(getViewName(previousView), systemImage: "chevron.left")
+                            .foregroundColor(.blue)
+                            .font(.system(size: size))
+                    }
+
+                    Spacer()
+
+                    if newViewsLeft > 0 {
+                        Button(action: {
+                            viewNumber += 1
+                            oldViewsLeft += 1
+                            newViewsLeft -= 1
+                        }) {
+                            Label(getViewName(viewNumber + 1), systemImage: "chevron.right")
+                                .foregroundColor(.blue)
+                                .font(.system(size: size))
+                        }
                     }
                 }
             }
+            .padding(.horizontal) // Add padding so buttons don't touch screen edges
         } else {
-            Text("\n").font(.title)
-            Text("Timeout").font(.largeTitle)
+            Text("Timeout")
+                .font(.system(size: 18))
+                .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 }
@@ -137,8 +122,8 @@ extension MainView {
             .fill(.green)
             .overlay(Label("No upcoming leap seconds!",
                            systemImage: "checkmark.circle")
-                .font(.system(size: 16)))
-            .frame(height: 60)
+                .font(.system(size: 12)))
+            .frame(height: 30)
         
         let nearLeapSecond = nowCF.nearLeapSecond
         
@@ -153,16 +138,16 @@ extension MainView {
                 .overlay(Label("\(nearLeapSecond.description)\n" +
                                "Smear: \(format(duration: nowCF.isPositiveLeapSecond))",
                                systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 16)))
-                .frame(height: 60)
+                    .font(.system(size: 12)))
+                .frame(height: 30)
         } else {
             return RoundedRectangle(cornerRadius: 25)
                 .fill(.yellow)
                 .overlay(Label("A leap second has been announced for\n" +
                                "\(nearLeapSecond.description)",
                                systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 16)))
-                .frame(height: 60)
+                    .font(.system(size: 12)))
+                .frame(height: 30)
         }
     }
 }
@@ -172,13 +157,9 @@ extension MainView {
         VStack {
             navigationBar
             
-            Spacer(minLength: 20).frame(height: 20)
-            
             timerTest
             
             leapSecondWarning
-            
-            Spacer(minLength: 20).frame(height: 20)
             
             switch (viewNumber) {
             case 0:
@@ -210,9 +191,11 @@ extension MainView {
             }
             
             Spacer(minLength: 10)
-        }.minimumScaleFactor(0).onReceive(MainView.runLoopTimer) { time in
+        }.onReceive(MainView.runLoopTimer) { time in
             lastCF = nowCF
             nowCF = .safeNow()
+            nowAbsolute = BigDuration(machTicks: mach_absolute_time())
+            nowContinuous = BigDuration(machTicks: mach_continuous_time())
         }
     }
 }

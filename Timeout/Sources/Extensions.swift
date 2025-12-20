@@ -105,7 +105,7 @@ extension RationalType {
 }
 
 extension AbsoluteDateProtocol {
-    func getGregorianYear() -> Int {
+    func getGregorianYear() -> BigInt {
         let components = getGregorianDateComponents(self)
         let era = components.era!
         let year = components.year!
@@ -116,9 +116,33 @@ extension AbsoluteDateProtocol {
         let components = getGregorianDateComponents(self)
         let year = components.year!
         let month = components.month! - 1
-        let day = components.day!
+        let day = Int(components.day!)
 
         let lengths = [31, 28 + (gregorianLeapYear(year) ? 1 : 0), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
         return lengths[0 ..< month].reduce(0, +) + day
     }
  }
+
+extension BigDuration {
+    static func /? (_ lhs: BigDuration, _ rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
+        precondition(rhs.timeComponents.remainder == 0)
+        let duration = rhs.timeComponents.seconds
+        
+        let (seconds, remainder) = lhs.timeComponents
+        let days = seconds / duration
+        let time = mod(seconds, duration)
+
+        return (days, BigDuration(seconds: time, remainder: remainder))
+    }
+}
+
+extension Date {
+    var exactDescription: String {
+        let calendar = getUTCCalendar(identifier: .gregorian)
+        let components = BigDateComponents(calendar.dateComponents(in: TimeZone.GMT, from: self))
+        let tuple = getCalendarTuple(components: components, identifier: .gregorian)
+        // ulp is the distance to the next representable value, so halve for the confidence interval
+        let error: BigDuration = .seconds(BigRational(timeIntervalSinceReferenceDate.ulp)) / 2
+        return "\(tuple) ± \(error)"
+    }
+}

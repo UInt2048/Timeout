@@ -111,14 +111,14 @@ public extension CFAbsoluteDate {
     }
     
     func dividingUnsafe(duration rhs: BigDuration) -> (q: DurationInteger, r: BigDuration) {
-        precondition(rhs.timeComponents.attoseconds == .zero)
+        precondition(rhs.timeComponents.remainder == .zero)
         let duration = rhs.timeComponents.seconds
         
-        let (seconds, attoseconds) = self.timeComponents
+        let (seconds, remainder) = self.timeComponents
         let days = seconds / duration
         let time = mod(seconds, duration)
 
-        return (days, BigDuration(seconds: time, attoseconds: attoseconds))
+        return (days, BigDuration(seconds: time, remainder: remainder))
     }
 }
 

@@ -56,13 +56,16 @@ func multiplediv<T: BinaryInteger>(_ x: T, _ y: [T]) -> [T] {
     return result
 }
 
-func format(value: DurationRational, discardFraction: Bool = false) -> String {
+func format(value: DurationRational, discardFraction: Bool = false, precision: Int? = nil) -> String {
     var string = value.toFloatingPointString()
     var sign = String(string.removeFirst())
     sign = (sign == "+") ? "" : sign
     
     let num = string.split(separator: ".", maxSplits: 1)
-    let (int, frac) = (String(num[0]), String(num[1]))
+    var (int, frac) = (String(num[0]), String(num[1]))
+    if let precision = precision {
+        frac = frac.padding(toLength: precision, withPad: "0", startingAt: 0)
+    }
     let splitInt = int.splitEnd(toLength: 3).joined(separator: " ")
     let splitFrac = frac.splitStart(toLength: 3).joined(separator: " ")
     
@@ -82,30 +85,31 @@ func formatDate(formatter: DateFormatter, date: CFAbsoluteDate, args: [String]) 
 
 typealias MandatoryComponents = (weekday: String, time: String)
 
-func timeFormatter(hour: Int, minute: Int, second: Int, nanosecond: Int) -> String {
-    String(format: "%02d:%02d:%02d.%09d", hour, minute, second, nanosecond)
+func timeFormatter(hour: Int, minute: Int, second: Int, fraction: BigRational) -> String {
+    let (attoseconds, _) = (fraction * 1_000_000_000_000_000_000).asMixedCorrected
+    return String(format: "%02d:%02d:%02d.%018lld", hour, minute, second, Int64(attoseconds))
 }
 
-func roundedTimeFormatter(string: String, digits precision: Int) -> String {
-    precondition(precision <= 9)
-    
+func truncatedTimeFormatter(string: String, digits precision: Int) -> String {
     let a = string.split(separator: ".")
-    let fraction = Double(a[1])!
-    if fraction == 0 {
-        return String(a[0])
+    let (integer, fraction) = (a[0], a[1])
+    
+    if fraction.range(of: "^0*$", options: .regularExpression) != nil {
+        return String(integer)
     }
-    let result = (fraction / pow(10, Double(9 - precision))).rounded(.towardZero)
-    return String(format: "%@.%0\(precision)d", String(a[0]), Int(result))
+    
+    let truncated = fraction.prefix(precision)
+    return "\(integer).\(truncated)"
 }
 
-func roundedTimeFormatter(components: DateComponents, digits: Int) -> String {
-    roundedTimeFormatter(string: timeFormatter(hour: components.hour!,
+func truncatedTimeFormatter(components: BigDateComponents, digits: Int) -> String {
+    truncatedTimeFormatter(string: timeFormatter(hour: components.hour!,
                                                minute: components.minute!,
                                                second: components.second!,
-                                               nanosecond: components.nanosecond!), digits: digits)
+                                               fraction: components.fraction!), digits: digits)
 }
 
-func tupleMandatoryFormat(components: DateComponents, identifier: Any? = nil, componentsSource: ComponentsSource = .earth) -> MandatoryComponents {
+func tupleMandatoryFormat(components: BigDateComponents, identifier: Any? = nil, componentsSource: ComponentsSource = .earth) -> MandatoryComponents {
     
     let marsDays = ["Sol Solis", "Sol Lunae", "Sol Martis", "Sol Mercurii", "Sol Jovis", "Sol Veneris", "Sol Saturni"]
     let earthDays = getUTCCalendar(identifier: identifier as? Calendar.Identifier ?? .gregorian).weekdaySymbols
@@ -114,7 +118,7 @@ func tupleMandatoryFormat(components: DateComponents, identifier: Any? = nil, co
     // Weekday units are the numbers 1 through n, where n is the number of days in the week.
     let weekdayNumber = (components.weekday ?? 1) - 1
     return (weekdays[safe: weekdayNumber] ?? String(format: "%02d", weekdayNumber),
-            timeFormatter(hour: components.hour ?? 0, minute: components.minute ?? 0, second: components.second ?? 0, nanosecond: components.nanosecond ?? 0))
+            timeFormatter(hour: components.hour ?? 0, minute: components.minute ?? 0, second: components.second ?? 0, fraction: components.fraction ?? 0))
 }
 
 func getUTCCalendar(identifier: Calendar.Identifier? = nil) -> Calendar {
@@ -144,7 +148,7 @@ func uptime<T: AbsoluteDateProtocol>(reference: T) -> BigDuration {
     return .zero
 }
 
-func gregorianLeapYear(_ Y: Int) -> Bool {
+func gregorianLeapYear<T: BinaryInteger>(_ Y: T) -> Bool {
     mod(Y, 100) == 0 ? mod(Y, 400) == 0 : mod(Y, 4) == 0
 }
 
@@ -229,14 +233,14 @@ func calendarGenerator(identifier: Calendar.Identifier) -> CalendarGenerator {
 func epochString(date: any AbsoluteDateProtocol, generator: CalendarGenerator) -> String {
     let calendarTuple = generator(date)
     let localTuple = getCalendarTuple(date: date, identifier: .iso8601)
-    return "\(calendarTuple.toString(hideMidnight: true)) =\n\(localTuple.toString(hideMidnight: true))"
+    return "\(calendarTuple.toString(hideMidnight: true)) = \(localTuple.toString(hideMidnight: true))"
 }
 
 func epochAssert<T: AbsoluteDateProtocol>(tuple: CalendarTuple, generator: CalendarGenerator,
                                           _ date: T, _ date2: T, _ closestDate: Date? = nil) {
-    precondition(date == date2)
+    precondition(date == date2, { "\(date), \(date2)" }())
     if let closestDate = closestDate {
-        precondition(date.closestDate == closestDate)
+        precondition(date.closestDate == closestDate, { "\(date.closestDate.exactDescription), \(closestDate.exactDescription)" }())
     }
     let generated = generator(date)
     precondition(generated.weekday == tuple.weekday, { "\(generated.weekday), \(tuple.weekday)" }())
@@ -250,12 +254,12 @@ func epochLabel(reference: CFAbsoluteDate,
                 _ date2: CFAbsoluteDate,
                 _ closestDate: Date? = nil,
                 durationCF duration: CFAbsoluteDuration? = nil) -> String {
-    precondition(date == date2)
+    precondition(date == date2, { "\(date), \(date2)" }())
     if let closestDate = closestDate {
-        precondition(date.closestDate == closestDate)
+        precondition(date.closestDate == closestDate, { "\(date), \(closestDate.exactDescription)" }())
     }
     if let duration = duration {
-        precondition(date.representation == duration)
+        precondition(date.representation == duration, { "\(date.representation), \(duration)" }())
     }
     let localTuple = getCalendarTuple(date: date, identifier: .iso8601)
     return "Time \(reference < date ? "to" : "since") \(localTuple.toString(hideMidnight: true))"
@@ -278,7 +282,7 @@ enum ComponentsSource {
     }
 }
 
-func getComponents(_ date: any AbsoluteDateProtocol, componentsSource: ComponentsSource, identifier: Any? = Calendar.Identifier.iso8601) -> DateComponents {
+func getComponents(_ date: any AbsoluteDateProtocol, componentsSource: ComponentsSource, identifier: Any? = Calendar.Identifier.iso8601) -> BigDateComponents {
     var components: DateComponents
     switch componentsSource {
     case .mars:
@@ -295,17 +299,17 @@ func getComponents(_ date: any AbsoluteDateProtocol, componentsSource: Component
         
         switch date {
         case let absoluteCF as CFAbsoluteDate:
-            return calendar.dateComponents(in: TimeZone.GMT, from: absoluteCF.closestDate)
+            return BigDateComponents(calendar.dateComponents(in: TimeZone.GMT, from: absoluteCF.closestDate))
         case let absoluteOffset as OffsetAbsoluteDate:
             components = calendar.dateComponents(in: TimeZone.GMT,
                                                  from: absoluteOffset.closestDate.addingTimeInterval(absoluteOffset.offset.closestTimeInterval))
             components.timeZone = TimeZone.offset(seconds: absoluteOffset.offset)
-            return components
+            return BigDateComponents(components)
         case let absoluteTAI as TAIAbsoluteDate:
             components = calendar.dateComponents(in: TimeZone.GMT,
                                                  from: absoluteTAI.closestDate.addingTimeInterval(DeltaT.global.getDTAI(date: absoluteTAI).closestTimeInterval))
             components.timeZone = TimeZone.TAI(date: absoluteTAI)
-            return components
+            return BigDateComponents(components)
         default:
             preconditionFailure()
         }

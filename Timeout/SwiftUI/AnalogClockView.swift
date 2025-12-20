@@ -16,13 +16,13 @@ struct AnalogClockView: View {
     @Binding var foregroundColor: Color
     @State public var delta: BigDuration = .zero
     @State public var smoothSeconds: Bool = true
-    @Binding public var components: DateComponents
+    @Binding public var components: BigDateComponents
     
-    func getTuple(components: DateComponents) -> (hour: Double, minute: Double, second: Double) {
+    func getTuple(components: BigDateComponents) -> (hour: Double, minute: Double, second: Double) {
         var hour = Double(components.hour ?? 0)
         var minute = Double(components.minute ?? 0)
         var second = Double(components.second ?? 0)
-        let nanosecond = Double(components.nanosecond ?? 0)
+        let nanosecond = 0.0 //Double(components.nanosecond ?? 0)
         
         if smoothSeconds {
             second += 1e-9 * nanosecond
@@ -142,7 +142,7 @@ struct AnalogClockView: View {
             .foregroundColor(foregroundColor)
             
             Circle()
-                .frame(width: 10, height: 10)
+                .frame(width: minDimension / 15, height: minDimension / 15)
                 .foregroundColor(foregroundColor)
                 .position(center)
         }
@@ -162,7 +162,7 @@ struct AnalogClockPreviewWrapper: View {
                           componentsSource: source)
         }, set: {_ in })
         
-        let components = Binding<DateComponents>(
+        let components = Binding<BigDateComponents>(
             get: { getComponents(date, componentsSource: .earth) },
             set: { _ in }
         )

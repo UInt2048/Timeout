@@ -46,29 +46,79 @@ public struct BigDuration: Sendable {
         self.representation = representation
     }
     
-    init(attoseconds: DurationRational) {
-        self.init(representation: attoseconds * BigDuration.ATTOSECONDS)
+    init(duration: BigDuration) {
+        self.representation = duration.representation
     }
-    
-    init<T: BinaryInteger>(attoseconds: T) {
-        self.init(attoseconds: DurationRational(attoseconds))
-    }
+}
 
-    init(seconds: DurationRational, attoseconds: DurationRational = .zero) {
-        self.init(representation: seconds * BigDuration.SECONDS + attoseconds * BigDuration.ATTOSECONDS)
+public extension BigDuration {
+    static func seconds(_ seconds: DurationRational) -> BigDuration {
+        BigDuration(representation: seconds * SECONDS)
     }
     
-    init(seconds: DurationInteger, attoseconds: DurationRational = .zero) {
-        self.init(seconds: DurationRational(seconds), attoseconds: attoseconds)
+    static func milliseconds(_ milliseconds: DurationRational) -> BigDuration {
+        BigDuration(representation: milliseconds * MILLISECONDS)
+    }
+    
+    static func microseconds(_ microseconds: DurationRational) -> BigDuration {
+        BigDuration(representation: microseconds * MICROSECONDS)
+    }
+    
+    static func nanoseconds(_ nanoseconds: DurationRational) -> BigDuration {
+        BigDuration(representation: nanoseconds * NANOSECONDS)
+    }
+    
+    static func attoseconds(_ attoseconds: DurationRational) -> BigDuration {
+        BigDuration(representation: attoseconds * ATTOSECONDS)
+    }
+}
+
+public extension BigDuration {
+    static func seconds<T: BinaryInteger>(_ seconds: T) -> BigDuration {
+        .seconds(DurationRational(seconds))
+    }
+    
+    static func milliseconds<T: BinaryInteger>(_ milliseconds: T) -> BigDuration {
+        .milliseconds(DurationRational(milliseconds))
+    }
+    
+    static func microseconds<T: BinaryInteger>(_ microseconds: T) -> BigDuration {
+        .microseconds(DurationRational(microseconds))
+    }
+    
+    static func nanoseconds<T: BinaryInteger>(_ nanoseconds: T) -> BigDuration {
+        .nanoseconds(DurationRational(nanoseconds))
+    }
+    
+    static func attoseconds<T: BinaryInteger>(_ attoseconds: T) -> BigDuration {
+        .attoseconds(DurationRational(attoseconds))
+    }
+}
+
+public extension BigDuration {
+    init(attoseconds: DurationRational) {
+        self.init(duration: .attoseconds(attoseconds))
+    }
+    
+    init(seconds: DurationRational) {
+        self.init(duration: .seconds(seconds))
+    }
+    
+    init<T: BinaryInteger>(seconds: T, remainder: DurationRational = .zero) {
+        self.init(seconds: DurationRational(seconds) + remainder)
     }
     
     init<T: BinaryInteger>(seconds: T, attoseconds: T) {
-        self.init(seconds: DurationRational(seconds), attoseconds: DurationRational(attoseconds))
+        self.init(duration: .seconds(seconds) + .attoseconds(attoseconds))
+    }
+    
+    init<T: BinaryInteger>(attoseconds: T) {
+        self.init(duration: .attoseconds(attoseconds))
     }
     
     init(machTicks: DurationRational) {
         let nano = machTicks * DurationRational(DeltaT.global.timebase_info.numer) / DurationRational(DeltaT.global.timebase_info.denom)
-        self.init(representation: nano * BigDuration.NANOSECONDS)
+        self.init(duration: .nanoseconds(nano))
     }
     
     init<T: BinaryInteger>(machTicks: T) {
@@ -76,45 +126,19 @@ public struct BigDuration: Sendable {
     }
 }
 
-extension BigDuration {
-    public static func seconds<T: BinaryInteger>(_ seconds: T) -> BigDuration {
-        BigDuration(representation: DurationRational(seconds) * SECONDS)
-    }
-    
-    public static func milliseconds<T: BinaryInteger>(_ milliseconds: T) -> BigDuration {
-        BigDuration(representation: DurationRational(milliseconds) * MILLISECONDS)
-    }
-    
-    public static func microseconds<T: BinaryInteger>(_ microseconds: T) -> BigDuration {
-        BigDuration(representation: DurationRational(microseconds) * MICROSECONDS)
-    }
-    
-    public static func nanoseconds<T: BinaryInteger>(_ nanoseconds: T) -> BigDuration {
-        BigDuration(representation: DurationRational(nanoseconds) * NANOSECONDS)
-    }
-    
-    public static func attoseconds<T: BinaryInteger>(_ attoseconds: T) -> BigDuration {
-        BigDuration(representation: DurationRational(attoseconds) * ATTOSECONDS)
-    }
-}
-
-public typealias DurationComponents = (seconds: DurationInteger, attoseconds: DurationRational)
+public typealias DurationComponents = (seconds: DurationInteger, remainder: DurationRational)
 
 extension BigDuration: CustomStringConvertible {
     public var components: DurationComponents {
         let (seconds, remainder) = (representation / BigDuration.SECONDS).asMixed
-        return (seconds, remainder / BigDuration.ATTOSECONDS)
+        return (seconds, remainder)
     }
     
     public var timeComponents: DurationComponents {
         let (seconds, remainder) = (representation / BigDuration.SECONDS).asMixedCorrected
-        return (seconds, remainder / BigDuration.ATTOSECONDS)
+        return (seconds, remainder)
     }
-    
-    public var timeNanoseconds: (nanoseconds: DurationInteger, remainder: DurationRational) {
-        (timeComponents.attoseconds / 1_000_000_000).asMixed
-    }
-    
+
     public var exactTimeInterval: DurationRational {
         return representation / BigDuration.SECONDS
     }
@@ -125,23 +149,24 @@ extension BigDuration: CustomStringConvertible {
     }
     
     public var description: String {
-        let (s, a) = self.timeComponents
+        let (s, r) = self.timeComponents
+        let n = r * 1_000_000_000
         let seconds = "\(format(value: s)) second\(s == 1 ? "" : "s")"
-        let attoseconds = "\(format(value: a)) attosecond\(a == 1 ? "" : "s")"
+        let nanoseconds = "\(format(value: n)) nanosecond\(n == 1 ? "" : "s")"
         
-        if a == 0 {
+        if n == 0 {
             return seconds
         }
         if s == 0 {
-            return attoseconds
+            return nanoseconds
         }
-        return "\(seconds), \(attoseconds)"
+        return "\(seconds), \(nanoseconds)"
     }
 }
 
 func format(duration: BigDuration) -> String {
-    let (s, _) = duration.timeComponents
-    let (n, _) = duration.timeNanoseconds
+    /*let (s, r) = duration.timeComponents
+    let n = r * 1_000_000_000
     let seconds = "\(s) second\(s == 1 ? "" : "s")"
     let nanoseconds = "\(format(value: n)) nanosecond\(n == 1 ? "" : "s")"
     
@@ -151,7 +176,8 @@ func format(duration: BigDuration) -> String {
     if s == 0 {
         return nanoseconds
     }
-    return "\(seconds), \(nanoseconds)"
+    return "\(seconds), \(nanoseconds)"*/
+    return format(value: duration.representation, precision: 9) + " seconds"
 }
 
 extension BigDuration: nonisolated Equatable {

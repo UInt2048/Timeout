@@ -8,7 +8,7 @@
 import Foundation
 
 // Tabular data from https://bahai-library.com/pdf/uhj/uhj_bahai_dates_172-221.pdf
-func bahaiDeferredYear(_ gregorian: Int) -> Int {
+func bahaiDeferredYear<T: BinaryInteger>(_ gregorian: T) -> Int {
     // Expected behavior that table does not exist before 2015
     if gregorian < 2015 {
         return 0
@@ -36,7 +36,7 @@ func bahaiDeferredYear(_ gregorian: Int) -> Int {
     }
 }
 
-func bahaiLeapYear(_ gregorian: Int) -> Bool {
+func bahaiLeapYear<T: BinaryInteger>(_ gregorian: T) -> Bool {
     
     let lastYear = bahaiDeferredYear(gregorian - 1)
     let thisYear = bahaiDeferredYear(gregorian)

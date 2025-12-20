@@ -12,8 +12,7 @@ extension MainView {
     var view01: some View {
         // UTC time
         CFClock(title: "Coordinated Universal Time (UTC)",
-                subtitle: "Civil time used for other clocks\n" +
-                "Timezone data version: \(LeapSecond.tzVersion)",
+                subtitle: "Civil time used for other clocks",
                 delta: .zero,
                 absoluteCF: nowCF)
         
@@ -28,8 +27,7 @@ extension MainView {
         // TAI time
         let dTAI = DeltaT.global.getDTAI(date: nowCF)
         TAIClock(title: "International Atomic Time (TAI)",
-                 subtitle: "Time given by atomic clocks corrected for time dilation\n" +
-                 "DTAI = TAI - UTC = \(format(duration: dTAI))",
+                 subtitle: "Atomic clock time: TAI - UTC = \(format(duration: dTAI))",
                  delta: .zero,
                  absoluteTAI: nowTAI)
         
@@ -55,7 +53,7 @@ extension MainView {
         // Local time
         let offset = TimeZone.current.secondsFromGMT(for: nowCF.closestDate)
         OffsetClock(title: "Current local time",
-                    subtitle: "Now, adjusted to your time zone",
+                    subtitle: "Your device's time zone: TZ data version \(LeapSecond.tzVersion)",
                     delta: .zero,
                     absoluteOffset: nowCF.asOffset(.seconds(offset)))
         
